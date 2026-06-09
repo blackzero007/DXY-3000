@@ -20,6 +20,15 @@ class CyberMuyu {
     this.loadRanking();
     this.startStatsPolling();
     this.updateUsernameDisplay();
+    this.ensureUserId();
+    this.loadCheckinStatus();
+  }
+
+  ensureUserId() {
+    if (!this.userId) {
+      this.userId = 'user_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+      localStorage.setItem('cyberMuyuUserId', this.userId);
+    }
   }
 
   cacheElements() {
@@ -34,6 +43,21 @@ class CyberMuyu {
     this.comboBarFillEl = document.getElementById('comboBarFill');
     this.usernameInput = document.getElementById('usernameInput');
     this.saveNameBtn = document.getElementById('saveNameBtn');
+    this.checkinBtn = document.getElementById('checkinBtn');
+    this.streakDaysEl = document.getElementById('streakDays');
+    this.checkinModal = document.getElementById('checkinModal');
+    this.checkinCloseBtn = document.getElementById('checkinCloseBtn');
+    this.checkinActionBtn = document.getElementById('checkinActionBtn');
+    this.checkinAlreadyDone = document.getElementById('checkinAlreadyDone');
+    this.modalStreakDaysEl = document.getElementById('modalStreakDays');
+    this.daysUntil7El = document.getElementById('daysUntil7');
+    this.calendarMonthEl = document.getElementById('calendarMonth');
+    this.calendarDaysEl = document.getElementById('calendarDays');
+    this.checkinRewardPopup = document.getElementById('checkinRewardPopup');
+    this.rewardAmountEl = document.getElementById('rewardAmount');
+    this.rewardPopupBonus = document.getElementById('rewardPopupBonus');
+    this.rewardStreakEl = document.getElementById('rewardStreak');
+    this.rewardPopupClose = document.getElementById('rewardPopupClose');
   }
 
   bindEvents() {
@@ -43,10 +67,34 @@ class CyberMuyu {
       if (e.key === 'Enter') this.saveUsername();
     });
     
+    this.checkinBtn.addEventListener('click', () => this.openCheckinModal());
+    this.checkinCloseBtn.addEventListener('click', () => this.closeCheckinModal());
+    this.checkinActionBtn.addEventListener('click', () => this.doCheckin());
+    this.rewardPopupClose.addEventListener('click', () => this.closeRewardPopup());
+    
+    this.checkinModal.addEventListener('click', (e) => {
+      if (e.target === this.checkinModal) {
+        this.closeCheckinModal();
+      }
+    });
+    
+    this.checkinRewardPopup.addEventListener('click', (e) => {
+      if (e.target === this.checkinRewardPopup) {
+        this.closeRewardPopup();
+      }
+    });
+    
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         this.hit();
+      }
+      if (e.code === 'Escape' && !e.repeat) {
+        if (this.checkinRewardPopup.classList.contains('active')) {
+          this.closeRewardPopup();
+        } else if (this.checkinModal.classList.contains('active')) {
+          this.closeCheckinModal();
+        }
       }
     });
   }
@@ -272,8 +320,6 @@ class CyberMuyu {
       this.username = name;
       localStorage.setItem('cyberMuyuUsername', name);
       this.updateUsernameDisplay();
-      
-      this.sendKnockToServer();
     }
   }
 
@@ -287,6 +333,182 @@ class CyberMuyu {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  async loadCheckinStatus() {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch(`/api/checkin/status?userId=${encodeURIComponent(this.userId)}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        this.hasCheckedInToday = data.hasCheckedInToday;
+        this.checkinStreak = data.streak;
+        this.checkinCalendar = data.calendar;
+        this.checkinMap = data.checkinMap;
+        
+        this.updateStreakDisplay();
+        this.updateCheckinButtonState();
+        
+        this.checkAndShowAutoPopup();
+      }
+    } catch (e) {
+      console.error('加载签到状态失败:', e);
+    }
+  }
+
+  updateStreakDisplay() {
+    const streak = this.checkinStreak || 0;
+    this.streakDaysEl.textContent = streak;
+    this.modalStreakDaysEl.textContent = streak;
+    
+    const daysUntil7 = streak >= 7 ? (7 - (streak % 7)) || 7 : 7 - streak;
+    this.daysUntil7El.textContent = daysUntil7;
+  }
+
+  updateCheckinButtonState() {
+    if (this.hasCheckedInToday) {
+      this.checkinBtn.classList.add('checked');
+      this.checkinBtn.querySelector('.checkin-btn-text').textContent = '今日已签';
+      this.checkinActionBtn.disabled = true;
+      this.checkinActionBtn.style.display = 'none';
+      this.checkinAlreadyDone.style.display = 'block';
+    } else {
+      this.checkinBtn.classList.remove('checked');
+      this.checkinBtn.querySelector('.checkin-btn-text').textContent = '每日签到';
+      this.checkinActionBtn.disabled = false;
+      this.checkinActionBtn.style.display = 'block';
+      this.checkinAlreadyDone.style.display = 'none';
+    }
+  }
+
+  checkAndShowAutoPopup() {
+    const today = new Date().toDateString();
+    const lastShownDate = localStorage.getItem('cyberMuyuCheckinPopupDate');
+    
+    if (!this.hasCheckedInToday && lastShownDate !== today) {
+      setTimeout(() => {
+        this.openCheckinModal();
+        localStorage.setItem('cyberMuyuCheckinPopupDate', today);
+      }, 800);
+    }
+  }
+
+  openCheckinModal() {
+    this.renderCalendar();
+    this.checkinModal.classList.add('active');
+  }
+
+  closeCheckinModal() {
+    this.checkinModal.classList.remove('active');
+  }
+
+  renderCalendar() {
+    if (!this.checkinCalendar) return;
+    
+    const { year, month, daysInMonth, startDayOfWeek } = this.checkinCalendar;
+    const todayStr = new Date().toISOString().split('T')[0];
+    
+    const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+    this.calendarMonthEl.textContent = `${year}年 ${monthNames[month]}`;
+    
+    let html = '';
+    
+    for (let i = 0; i < startDayOfWeek; i++) {
+      html += '<div class="calendar-day"></div>';
+    }
+    
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      let classes = 'calendar-day has-day';
+      
+      if (this.checkinMap && this.checkinMap[dateStr]) {
+        classes += ' checked';
+      }
+      if (dateStr === todayStr) {
+        classes += ' today';
+      }
+      
+      html += `<div class="${classes}">${day}</div>`;
+    }
+    
+    this.calendarDaysEl.innerHTML = html;
+  }
+
+  async doCheckin() {
+    if (this.hasCheckedInToday) return;
+    
+    this.checkinActionBtn.disabled = true;
+    this.checkinActionBtn.textContent = '签到中...';
+    
+    try {
+      const response = await fetch('/api/checkin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: this.userId,
+          username: this.username
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        this.hasCheckedInToday = true;
+        this.checkinStreak = data.streak;
+        
+        if (!this.checkinMap) {
+          this.checkinMap = {};
+        }
+        const todayStr = new Date().toISOString().split('T')[0];
+        this.checkinMap[todayStr] = true;
+        
+        this.updateStreakDisplay();
+        this.updateCheckinButtonState();
+        this.renderCalendar();
+        
+        this.userMerits += data.totalReward;
+        this.updateUserMerits();
+        localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
+        
+        this.totalMerits = data.totalMerits;
+        this.todayMerits = data.todayMerits;
+        this.updateStatsDisplay();
+        
+        this.showRewardPopup(data);
+        
+        this.loadRanking();
+      } else {
+        alert(data.message || '签到失败');
+        this.checkinActionBtn.disabled = false;
+        this.checkinActionBtn.textContent = '立即签到';
+      }
+    } catch (e) {
+      console.error('签到失败:', e);
+      alert('签到失败，请稍后重试');
+      this.checkinActionBtn.disabled = false;
+      this.checkinActionBtn.textContent = '立即签到';
+    }
+  }
+
+  showRewardPopup(data) {
+    this.rewardAmountEl.textContent = data.totalReward;
+    this.rewardStreakEl.textContent = data.streak;
+    
+    if (data.bonus7Day) {
+      this.rewardPopupBonus.style.display = 'block';
+    } else {
+      this.rewardPopupBonus.style.display = 'none';
+    }
+    
+    this.checkinRewardPopup.classList.add('active');
+  }
+
+  closeRewardPopup() {
+    this.checkinRewardPopup.classList.remove('active');
   }
 }
 

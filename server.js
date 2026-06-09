@@ -11,7 +11,8 @@ let data = {
   totalMerits: 0,
   todayMerits: 0,
   lastResetDate: new Date().toDateString(),
-  rankings: []
+  rankings: [],
+  userCheckins: {}
 };
 
 function loadData() {
@@ -106,6 +107,163 @@ app.get('/api/ranking', (req, res) => {
   res.json({
     ranking: top10,
     todayTotal: data.todayMerits
+  });
+});
+
+function getDateString(date) {
+  const d = date || new Date();
+  return d.toISOString().split('T')[0];
+}
+
+function getMonthCalendar(year, month) {
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const daysInMonth = lastDay.getDate();
+  const startDayOfWeek = firstDay.getDay();
+  
+  return {
+    year,
+    month,
+    daysInMonth,
+    startDayOfWeek
+  };
+}
+
+function calculateStreak(checkinDates, todayStr) {
+  if (!checkinDates || checkinDates.length === 0) {
+    return 0;
+  }
+  
+  const sorted = [...checkinDates].sort().reverse();
+  const today = new Date(todayStr);
+  let streak = 0;
+  
+  for (let i = 0; i < sorted.length; i++) {
+    const checkDate = new Date(sorted[i]);
+    const expectedDate = new Date(today);
+    expectedDate.setDate(today.getDate() - i);
+    const expectedStr = getDateString(expectedDate);
+    
+    if (sorted[i] === expectedStr) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  
+  return streak;
+}
+
+app.get('/api/checkin/status', (req, res) => {
+  const { userId } = req.query;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  const todayStr = getDateString();
+  const userCheckin = data.userCheckins[userId] || { dates: [], streak: 0 };
+  const hasCheckedInToday = userCheckin.dates.includes(todayStr);
+  const streak = calculateStreak(userCheckin.dates, todayStr);
+  
+  const now = new Date();
+  const calendar = getMonthCalendar(now.getFullYear(), now.getMonth());
+  
+  const checkinMap = {};
+  userCheckin.dates.forEach(date => {
+    checkinMap[date] = true;
+  });
+  
+  res.json({
+    success: true,
+    hasCheckedInToday,
+    streak,
+    calendar,
+    checkinMap,
+    totalCheckins: userCheckin.dates.length
+  });
+});
+
+app.post('/api/checkin', (req, res) => {
+  const { userId, username } = req.body;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  const todayStr = getDateString();
+  let userCheckin = data.userCheckins[userId];
+  
+  if (!userCheckin) {
+    userCheckin = {
+      dates: [],
+      lastBonus7Day: null
+    };
+    data.userCheckins[userId] = userCheckin;
+  }
+  
+  if (userCheckin.dates.includes(todayStr)) {
+    return res.json({
+      success: false,
+      message: '今日已签到'
+    });
+  }
+  
+  const baseReward = Math.floor(Math.random() * 16) + 5;
+  let bonusReward = 0;
+  let bonus7Day = false;
+  
+  userCheckin.dates.push(todayStr);
+  
+  const streak = calculateStreak(userCheckin.dates, todayStr);
+  
+  if (streak > 0 && streak % 7 === 0 && userCheckin.lastBonus7Day !== todayStr) {
+    bonusReward = 50;
+    bonus7Day = true;
+    userCheckin.lastBonus7Day = todayStr;
+  }
+  
+  const totalReward = baseReward + bonusReward;
+  
+  data.totalMerits += totalReward;
+  data.todayMerits += totalReward;
+  
+  let userRank = data.rankings.find(r => r.userId === userId);
+  if (!userRank) {
+    userRank = {
+      userId,
+      username: username || '匿名修士',
+      merits: 0
+    };
+    data.rankings.push(userRank);
+  }
+  userRank.merits += totalReward;
+  if (username && userRank.username === '匿名修士') {
+    userRank.username = username;
+  }
+  
+  data.rankings.sort((a, b) => b.merits - a.merits);
+  data.rankings = data.rankings.slice(0, 100);
+  
+  saveData();
+  
+  res.json({
+    success: true,
+    baseReward,
+    bonusReward,
+    totalReward,
+    streak,
+    bonus7Day,
+    totalMerits: data.totalMerits,
+    todayMerits: data.todayMerits,
+    userMerits: userRank.merits,
+    rank: data.rankings.findIndex(r => r.userId === userId) + 1
   });
 });
 

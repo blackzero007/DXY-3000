@@ -104,6 +104,17 @@
           <li>赛博修行，电子功德</li>
         </ul>
       </div>
+      <div class="checkin-entry-box">
+        <div class="checkin-streak-info">
+          <span class="streak-label">连续签到</span>
+          <span class="streak-days" id="streakDays">0</span>
+          <span class="streak-unit">天</span>
+        </div>
+        <button class="checkin-btn" id="checkinBtn">
+          <span class="checkin-btn-icon">📅</span>
+          <span class="checkin-btn-text">每日签到</span>
+        </button>
+      </div>
       <div class="combo-box">
         <div class="combo-label">连击</div>
         <div class="combo-value" id="comboValue">0</div>
@@ -117,6 +128,68 @@
   <footer class="footer">
     <p>© 2024 赛博木鱼 | 电子修行，功德无量</p>
   </footer>
+
+  <div class="checkin-modal" id="checkinModal">
+    <div class="checkin-modal-content">
+      <div class="checkin-modal-header">
+        <h2 class="checkin-modal-title">🌟 每日签到</h2>
+        <button class="checkin-close-btn" id="checkinCloseBtn">&times;</button>
+      </div>
+      <div class="checkin-modal-body">
+        <div class="checkin-streak-display">
+          <div class="streak-fire">🔥</div>
+          <div class="streak-info">
+            <div class="streak-num" id="modalStreakDays">0</div>
+            <div class="streak-text">连续签到天数</div>
+          </div>
+          <div class="streak-reward-hint">
+            再签 <span id="daysUntil7">7</span> 天额外获得 50 功德
+          </div>
+        </div>
+        <div class="checkin-calendar-container">
+          <div class="calendar-header">
+            <span class="calendar-month" id="calendarMonth"></span>
+          </div>
+          <div class="calendar-weekdays">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div class="calendar-days" id="calendarDays"></div>
+        </div>
+        <div class="checkin-reward-info">
+          <div class="reward-item">
+            <span class="reward-label">签到奖励</span>
+            <span class="reward-value">随机 5~20 功德</span>
+          </div>
+          <div class="reward-item highlight">
+            <span class="reward-label">连续7天</span>
+            <span class="reward-value">额外 +50 功德</span>
+          </div>
+        </div>
+        <button class="checkin-action-btn" id="checkinActionBtn">
+          立即签到
+        </button>
+        <div class="checkin-already-done" id="checkinAlreadyDone" style="display: none;">
+          ✓ 今日已签到，明天继续加油！
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="checkin-reward-popup" id="checkinRewardPopup">
+    <div class="reward-popup-content">
+      <div class="reward-popup-title">🎉 签到成功</div>
+      <div class="reward-popup-amount">
+        +<span id="rewardAmount">0</span> 功德
+      </div>
+      <div class="reward-popup-bonus" id="rewardPopupBonus" style="display: none;">
+        🎊 连续7天奖励 +50 功德
+      </div>
+      <div class="reward-popup-streak">
+        已连续签到 <span id="rewardStreak">0</span> 天
+      </div>
+      <button class="reward-popup-close" id="rewardPopupClose">收下</button>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
