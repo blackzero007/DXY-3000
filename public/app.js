@@ -9,18 +9,22 @@ class CyberMuyu {
     this.lastHitTime = 0;
     this.comboTimeout = null;
     this.audioContext = null;
+    this.hasCheckedInToday = false;
+    this.checkinStreak = 0;
+    this.checkinCalendar = null;
+    this.checkinMap = {};
     
     this.init();
   }
 
   init() {
+    this.ensureUserId();
     this.cacheElements();
     this.bindEvents();
     this.loadStats();
     this.loadRanking();
     this.startStatsPolling();
     this.updateUsernameDisplay();
-    this.ensureUserId();
     this.loadCheckinStatus();
   }
 
@@ -338,6 +342,10 @@ class CyberMuyu {
   async loadCheckinStatus() {
     if (!this.userId) return;
     
+    this.ensureLocalCalendar();
+    this.updateStreakDisplay();
+    this.updateCheckinButtonState();
+    
     try {
       const response = await fetch(`/api/checkin/status?userId=${encodeURIComponent(this.userId)}`);
       const data = await response.json();
@@ -346,15 +354,34 @@ class CyberMuyu {
         this.hasCheckedInToday = data.hasCheckedInToday;
         this.checkinStreak = data.streak;
         this.checkinCalendar = data.calendar;
-        this.checkinMap = data.checkinMap;
+        this.checkinMap = data.checkinMap || {};
         
         this.updateStreakDisplay();
         this.updateCheckinButtonState();
         
         this.checkAndShowAutoPopup();
+      } else {
+        this.checkAndShowAutoPopup();
       }
     } catch (e) {
       console.error('加载签到状态失败:', e);
+      this.checkAndShowAutoPopup();
+    }
+  }
+
+  ensureLocalCalendar() {
+    if (!this.checkinCalendar) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      this.checkinCalendar = {
+        year,
+        month,
+        daysInMonth: lastDay.getDate(),
+        startDayOfWeek: firstDay.getDay()
+      };
     }
   }
 
@@ -396,6 +423,7 @@ class CyberMuyu {
   }
 
   openCheckinModal() {
+    this.ensureLocalCalendar();
     this.renderCalendar();
     this.checkinModal.classList.add('active');
   }
@@ -405,7 +433,9 @@ class CyberMuyu {
   }
 
   renderCalendar() {
-    if (!this.checkinCalendar) return;
+    if (!this.checkinCalendar) {
+      this.ensureLocalCalendar();
+    }
     
     const { year, month, daysInMonth, startDayOfWeek } = this.checkinCalendar;
     const todayStr = new Date().toISOString().split('T')[0];

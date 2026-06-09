@@ -24,6 +24,22 @@ function loadData() {
   } catch (e) {
     console.error('加载数据失败:', e);
   }
+  
+  if (!data.userCheckins) {
+    data.userCheckins = {};
+  }
+  if (typeof data.totalMerits === 'undefined') {
+    data.totalMerits = 0;
+  }
+  if (typeof data.todayMerits === 'undefined') {
+    data.todayMerits = 0;
+  }
+  if (!data.lastResetDate) {
+    data.lastResetDate = new Date().toDateString();
+  }
+  if (!data.rankings) {
+    data.rankings = [];
+  }
 }
 
 function saveData() {
