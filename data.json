@@ -1,6 +1,6 @@
 {
-  "totalMerits": 4006,
-  "todayMerits": 3115,
+  "totalMerits": 4214,
+  "todayMerits": 3323,
   "lastResetDate": "Wed Jun 10 2026",
   "rankings": [
     {
@@ -12,6 +12,11 @@
       "userId": "test_user_exchange_2",
       "username": "测试兑换用户2",
       "merits": 400
+    },
+    {
+      "userId": "veteran_user_1781029410329",
+      "username": "老修行者",
+      "merits": 208
     },
     {
       "userId": "test_user_achievements",
@@ -27,6 +32,12 @@
       "lastBonus7Day": null
     },
     "test_user_achievements": {
+      "dates": [
+        "2026-06-09"
+      ],
+      "lastBonus7Day": null
+    },
+    "veteran_user_1781029410329": {
       "dates": [
         "2026-06-09"
       ],

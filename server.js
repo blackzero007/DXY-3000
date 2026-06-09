@@ -1017,15 +1017,24 @@ const ACHIEVEMENTS = [
 
 function getUserStats(userId) {
   if (!data.userStats[userId]) {
+    const userRank = data.rankings.find(r => r.userId === userId);
+    const userCheckin = data.userCheckins[userId];
+    const userInventory = data.userInventory[userId] || [];
+    
+    const titleCount = userInventory.filter(inv => inv.type === 'title').length;
+    
     data.userStats[userId] = {
-      totalKnocks: 0,
+      totalKnocks: userRank ? userRank.merits : 0,
       maxCombo: 0,
-      checkinDays: 0,
-      exchangeCount: 0,
-      titleCount: 0,
+      checkinDays: userCheckin ? userCheckin.dates.length : 0,
+      streak: userCheckin ? calculateStreak(userCheckin.dates, getDateString()) : 0,
+      exchangeCount: userInventory.length,
+      titleCount: titleCount,
       nightKnock: false,
       earlyKnock: false
     };
+    
+    saveData();
   }
   return data.userStats[userId];
 }
@@ -1112,8 +1121,11 @@ app.get('/api/user/achievements', (req, res) => {
     });
   }
 
-  const userAchievements = getUserAchievements(userId);
   const stats = getUserStats(userId);
+  
+  checkAchievements(userId, stats);
+  
+  const userAchievements = getUserAchievements(userId);
   const unlockedIds = new Set(userAchievements.map(a => a.id));
 
   const achievementsWithStatus = ACHIEVEMENTS.map(achievement => {
