@@ -70,6 +70,7 @@ class CyberMuyu {
     this.sutraList = [];
     this.currentSutraIndex = -1;
     this.isSutraAnimating = false;
+    this.pendingSutraRotations = 0;
   }
 
   bindEvents() {
@@ -572,7 +573,12 @@ class CyberMuyu {
   }
 
   rotateSutra() {
-    if (this.sutraList.length === 0 || this.isSutraAnimating) return;
+    if (this.sutraList.length === 0) return;
+    
+    if (this.isSutraAnimating) {
+      this.pendingSutraRotations++;
+      return;
+    }
     
     this.isSutraAnimating = true;
     
@@ -586,6 +592,10 @@ class CyberMuyu {
       
       setTimeout(() => {
         this.isSutraAnimating = false;
+        if (this.pendingSutraRotations > 0) {
+          this.pendingSutraRotations--;
+          this.rotateSutra();
+        }
       }, 300);
     }, 300);
   }
