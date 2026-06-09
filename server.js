@@ -664,6 +664,19 @@ app.post('/api/shop/exchange', (req, res) => {
     };
   }
   
+  switch (item.type) {
+    case 'skin':
+      data.userEquipment[userId].skin = item.value;
+      data.userSkins[userId] = item.value;
+      break;
+    case 'aura':
+      data.userEquipment[userId].aura = item.value;
+      break;
+    case 'title':
+      data.userEquipment[userId].title = item.value;
+      break;
+  }
+  
   if (username && userRank && userRank.username === '匿名修士') {
     userRank.username = username;
   }

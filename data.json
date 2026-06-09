@@ -1,8 +1,19 @@
 {
-  "totalMerits": 891,
-  "todayMerits": 0,
+  "totalMerits": 3891,
+  "todayMerits": 3000,
   "lastResetDate": "Wed Jun 10 2026",
-  "rankings": [],
+  "rankings": [
+    {
+      "userId": "test_user_exchange",
+      "username": "测试兑换用户",
+      "merits": 1400
+    },
+    {
+      "userId": "test_user_exchange_2",
+      "username": "测试兑换用户2",
+      "merits": 400
+    }
+  ],
   "userCheckins": {
     "user_hh9x8caza": {
       "dates": [
@@ -13,7 +24,9 @@
   },
   "userSkins": {
     "user_hh9x8caza": "gold",
-    "test_user_123": "gold"
+    "test_user_123": "gold",
+    "test_user_exchange": "gold",
+    "test_user_exchange_2": "gold"
   },
   "shopItems": [
     {
@@ -137,7 +150,89 @@
       "category": "称号"
     }
   ],
-  "userInventory": {},
-  "userExchangeRecords": {},
-  "userEquipment": {}
+  "userInventory": {
+    "user_hh9x8caza": [],
+    "test_user_exchange": [
+      {
+        "itemId": "skin_gold",
+        "name": "金色木鱼皮肤",
+        "type": "skin",
+        "value": "gold",
+        "icon": "🥇",
+        "category": "皮肤",
+        "exchangeTime": "2026-06-09T16:49:49.556Z"
+      },
+      {
+        "itemId": "title_beginner",
+        "name": "初入空门称号",
+        "type": "title",
+        "value": "初入空门",
+        "icon": "📿",
+        "category": "称号",
+        "exchangeTime": "2026-06-09T16:49:49.559Z"
+      }
+    ],
+    "test_user_exchange_2": [
+      {
+        "itemId": "skin_gold",
+        "name": "金色木鱼皮肤",
+        "type": "skin",
+        "value": "gold",
+        "icon": "🥇",
+        "category": "皮肤",
+        "exchangeTime": "2026-06-09T16:50:23.764Z"
+      },
+      {
+        "itemId": "title_beginner",
+        "name": "初入空门称号",
+        "type": "title",
+        "value": "初入空门",
+        "icon": "📿",
+        "category": "称号",
+        "exchangeTime": "2026-06-09T16:50:23.767Z"
+      }
+    ]
+  },
+  "userExchangeRecords": {
+    "test_user_exchange": [
+      {
+        "itemId": "skin_gold",
+        "itemName": "金色木鱼皮肤",
+        "price": 500,
+        "time": "2026-06-09T16:49:49.556Z"
+      },
+      {
+        "itemId": "title_beginner",
+        "itemName": "初入空门称号",
+        "price": 100,
+        "time": "2026-06-09T16:49:49.559Z"
+      }
+    ],
+    "test_user_exchange_2": [
+      {
+        "itemId": "skin_gold",
+        "itemName": "金色木鱼皮肤",
+        "price": 500,
+        "time": "2026-06-09T16:50:23.764Z"
+      },
+      {
+        "itemId": "title_beginner",
+        "itemName": "初入空门称号",
+        "price": 100,
+        "time": "2026-06-09T16:50:23.767Z"
+      }
+    ]
+  },
+  "userEquipment": {
+    "test_user_exchange": {
+      "skin": "gold",
+      "aura": null,
+      "title": "初入空门"
+    },
+    "test_user_exchange_2": {
+      "skin": "gold",
+      "aura": null,
+      "title": "初入空门"
+    }
+  }
 }

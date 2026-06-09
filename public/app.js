@@ -1022,6 +1022,13 @@ class CyberMuyu {
         this.userInventory = data.inventory;
         this.userEquipment = data.equipment;
         
+        if (this.userEquipment.skin) {
+          this.currentSkin = this.userEquipment.skin;
+          localStorage.setItem('cyberMuyuSkin', this.userEquipment.skin);
+          this.applySkin(this.userEquipment.skin);
+          this.updateSkinUI();
+        }
+        
         this.updateEquipmentDisplay();
         this.applyEquipmentEffects();
         
