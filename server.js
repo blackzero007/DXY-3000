@@ -20,7 +20,9 @@ let data = {
   shopItems: [],
   userInventory: {},
   userExchangeRecords: {},
-  userEquipment: {}
+  userEquipment: {},
+  userAchievements: {},
+  userStats: {}
 };
 
 function loadData() {
@@ -62,6 +64,12 @@ function loadData() {
   }
   if (!data.userEquipment) {
     data.userEquipment = {};
+  }
+  if (!data.userAchievements) {
+    data.userAchievements = {};
+  }
+  if (!data.userStats) {
+    data.userStats = {};
   }
   initShopItems();
 }
@@ -120,7 +128,7 @@ app.get('/api/stats', (req, res) => {
 app.post('/api/knock', (req, res) => {
   checkDailyReset();
   
-  const { userId, username } = req.body;
+  const { userId, username, combo } = req.body;
   const uid = userId || generateUserId();
   
   data.totalMerits += 1;
@@ -143,6 +151,24 @@ app.post('/api/knock', (req, res) => {
   data.rankings.sort((a, b) => b.merits - a.merits);
   data.rankings = data.rankings.slice(0, 100);
   
+  const stats = getUserStats(uid);
+  stats.totalKnocks += 1;
+  
+  const now = new Date();
+  const hour = now.getHours();
+  if (hour >= 0 && hour < 5) {
+    stats.nightKnock = true;
+  }
+  if (hour >= 5 && hour < 7) {
+    stats.earlyKnock = true;
+  }
+  
+  if (combo && combo > stats.maxCombo) {
+    stats.maxCombo = combo;
+  }
+  
+  const newlyUnlocked = checkAchievements(uid, stats);
+  
   saveData();
   
   res.json({
@@ -151,7 +177,8 @@ app.post('/api/knock', (req, res) => {
     totalMerits: data.totalMerits,
     todayMerits: data.todayMerits,
     userMerits: userRank.merits,
-    rank: data.rankings.findIndex(r => r.userId === uid) + 1
+    rank: data.rankings.findIndex(r => r.userId === uid) + 1,
+    newlyUnlockedAchievements: newlyUnlocked
   });
 });
 
@@ -309,6 +336,12 @@ app.post('/api/checkin', (req, res) => {
   data.rankings.sort((a, b) => b.merits - a.merits);
   data.rankings = data.rankings.slice(0, 100);
   
+  const stats = getUserStats(userId);
+  stats.checkinDays = userCheckin.dates.length;
+  stats.streak = streak;
+  
+  const newlyUnlocked = checkAchievements(userId, stats);
+  
   saveData();
   
   res.json({
@@ -321,7 +354,8 @@ app.post('/api/checkin', (req, res) => {
     totalMerits: data.totalMerits,
     todayMerits: data.todayMerits,
     userMerits: userRank.merits,
-    rank: data.rankings.findIndex(r => r.userId === userId) + 1
+    rank: data.rankings.findIndex(r => r.userId === userId) + 1,
+    newlyUnlockedAchievements: newlyUnlocked
   });
 });
 
@@ -683,6 +717,14 @@ app.post('/api/shop/exchange', (req, res) => {
   
   data.rankings.sort((a, b) => b.merits - a.merits);
   
+  const stats = getUserStats(userId);
+  stats.exchangeCount = userInventory.length;
+  
+  const titleCount = userInventory.filter(inv => inv.type === 'title').length;
+  stats.titleCount = titleCount;
+  
+  const newlyUnlocked = checkAchievements(userId, stats);
+  
   saveData();
   
   res.json({
@@ -691,7 +733,8 @@ app.post('/api/shop/exchange', (req, res) => {
     item: inventoryItem,
     userMerits: userRank.merits,
     inventory: userInventory,
-    equipment: data.userEquipment[userId]
+    equipment: data.userEquipment[userId],
+    newlyUnlockedAchievements: newlyUnlocked
   });
 });
 
@@ -822,6 +865,349 @@ app.get('/api/user/equipment', (req, res) => {
   res.json({
     success: true,
     equipment
+  });
+});
+
+const ACHIEVEMENTS = [
+  {
+    id: 'first_knock',
+    name: '初入佛门',
+    description: '完成第一次敲击',
+    icon: '🙏',
+    category: '敲击',
+    rarity: 'common',
+    condition: { type: 'totalKnocks', value: 1 }
+  },
+  {
+    id: 'knock_100',
+    name: '小有所成',
+    description: '累计敲击100次',
+    icon: '📿',
+    category: '敲击',
+    rarity: 'common',
+    condition: { type: 'totalKnocks', value: 100 }
+  },
+  {
+    id: 'knock_1000',
+    name: '功德无量',
+    description: '累计敲击1000次',
+    icon: '🌟',
+    category: '敲击',
+    rarity: 'rare',
+    condition: { type: 'totalKnocks', value: 1000 }
+  },
+  {
+    id: 'knock_10000',
+    name: '万佛朝宗',
+    description: '累计敲击10000次',
+    icon: '👑',
+    category: '敲击',
+    rarity: 'legendary',
+    condition: { type: 'totalKnocks', value: 10000 }
+  },
+  {
+    id: 'combo_10',
+    name: '连击新手',
+    description: '达成10连击',
+    icon: '⚡',
+    category: '连击',
+    rarity: 'common',
+    condition: { type: 'maxCombo', value: 10 }
+  },
+  {
+    id: 'combo_50',
+    name: '连击大师',
+    description: '达成50连击',
+    icon: '🔥',
+    category: '连击',
+    rarity: 'rare',
+    condition: { type: 'maxCombo', value: 50 }
+  },
+  {
+    id: 'combo_100',
+    name: '连击之神',
+    description: '达成100连击',
+    icon: '💫',
+    category: '连击',
+    rarity: 'epic',
+    condition: { type: 'maxCombo', value: 100 }
+  },
+  {
+    id: 'night_owl',
+    name: '夜猫子',
+    description: '凌晨0-5点敲击木鱼',
+    icon: '🌙',
+    category: '特殊',
+    rarity: 'rare',
+    condition: { type: 'nightKnock' }
+  },
+  {
+    id: 'early_bird',
+    name: '早起修行者',
+    description: '早上5-7点敲击木鱼',
+    icon: '🌅',
+    category: '特殊',
+    rarity: 'rare',
+    condition: { type: 'earlyKnock' }
+  },
+  {
+    id: 'first_checkin',
+    name: '签到入门',
+    description: '完成第一次签到',
+    icon: '📅',
+    category: '签到',
+    rarity: 'common',
+    condition: { type: 'checkinDays', value: 1 }
+  },
+  {
+    id: 'checkin_7',
+    name: '一周修行',
+    description: '累计签到7天',
+    icon: '📆',
+    category: '签到',
+    rarity: 'common',
+    condition: { type: 'checkinDays', value: 7 }
+  },
+  {
+    id: 'checkin_30',
+    name: '持之以恒',
+    description: '累计签到30天',
+    icon: '🗓️',
+    category: '签到',
+    rarity: 'epic',
+    condition: { type: 'checkinDays', value: 30 }
+  },
+  {
+    id: 'streak_7',
+    name: '七日精进',
+    description: '连续签到7天',
+    icon: '🔥',
+    category: '签到',
+    rarity: 'rare',
+    condition: { type: 'streak', value: 7 }
+  },
+  {
+    id: 'shop_first',
+    name: '功德消费',
+    description: '首次在商城兑换物品',
+    icon: '🛒',
+    category: '商城',
+    rarity: 'common',
+    condition: { type: 'exchangeCount', value: 1 }
+  },
+  {
+    id: 'shop_10',
+    name: '购物达人',
+    description: '累计兑换10件物品',
+    icon: '🎁',
+    category: '商城',
+    rarity: 'rare',
+    condition: { type: 'exchangeCount', value: 10 }
+  },
+  {
+    id: 'title_collector',
+    name: '称号收藏家',
+    description: '拥有3个以上称号',
+    icon: '🏆',
+    category: '收集',
+    rarity: 'epic',
+    condition: { type: 'titleCount', value: 3 }
+  }
+];
+
+function getUserStats(userId) {
+  if (!data.userStats[userId]) {
+    data.userStats[userId] = {
+      totalKnocks: 0,
+      maxCombo: 0,
+      checkinDays: 0,
+      exchangeCount: 0,
+      titleCount: 0,
+      nightKnock: false,
+      earlyKnock: false
+    };
+  }
+  return data.userStats[userId];
+}
+
+function getUserAchievements(userId) {
+  if (!data.userAchievements[userId]) {
+    data.userAchievements[userId] = [];
+  }
+  return data.userAchievements[userId];
+}
+
+function checkAchievements(userId, stats) {
+  const userAchievements = getUserAchievements(userId);
+  const unlockedIds = new Set(userAchievements.map(a => a.id));
+  const newlyUnlocked = [];
+
+  for (const achievement of ACHIEVEMENTS) {
+    if (unlockedIds.has(achievement.id)) continue;
+
+    let unlocked = false;
+    const condition = achievement.condition;
+
+    switch (condition.type) {
+      case 'totalKnocks':
+        unlocked = stats.totalKnocks >= condition.value;
+        break;
+      case 'maxCombo':
+        unlocked = stats.maxCombo >= condition.value;
+        break;
+      case 'checkinDays':
+        unlocked = stats.checkinDays >= condition.value;
+        break;
+      case 'streak':
+        unlocked = (stats.streak || 0) >= condition.value;
+        break;
+      case 'nightKnock':
+        unlocked = stats.nightKnock === true;
+        break;
+      case 'earlyKnock':
+        unlocked = stats.earlyKnock === true;
+        break;
+      case 'exchangeCount':
+        unlocked = stats.exchangeCount >= condition.value;
+        break;
+      case 'titleCount':
+        unlocked = stats.titleCount >= condition.value;
+        break;
+    }
+
+    if (unlocked) {
+      const unlockRecord = {
+        id: achievement.id,
+        unlockedAt: new Date().toISOString()
+      };
+      userAchievements.push(unlockRecord);
+      newlyUnlocked.push({
+        ...achievement,
+        unlockedAt: unlockRecord.unlockedAt
+      });
+    }
+  }
+
+  if (newlyUnlocked.length > 0) {
+    saveData();
+  }
+
+  return newlyUnlocked;
+}
+
+app.get('/api/achievements', (req, res) => {
+  res.json({
+    success: true,
+    achievements: ACHIEVEMENTS
+  });
+});
+
+app.get('/api/user/achievements', (req, res) => {
+  const { userId } = req.query;
+
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+
+  const userAchievements = getUserAchievements(userId);
+  const stats = getUserStats(userId);
+  const unlockedIds = new Set(userAchievements.map(a => a.id));
+
+  const achievementsWithStatus = ACHIEVEMENTS.map(achievement => {
+    const userAch = userAchievements.find(a => a.id === achievement.id);
+    let progress = 0;
+    let progressText = '';
+
+    switch (achievement.condition.type) {
+      case 'totalKnocks':
+        progress = Math.min((stats.totalKnocks / achievement.condition.value) * 100, 100);
+        progressText = `${stats.totalKnocks} / ${achievement.condition.value}`;
+        break;
+      case 'maxCombo':
+        progress = Math.min((stats.maxCombo / achievement.condition.value) * 100, 100);
+        progressText = `${stats.maxCombo} / ${achievement.condition.value}`;
+        break;
+      case 'checkinDays':
+        progress = Math.min((stats.checkinDays / achievement.condition.value) * 100, 100);
+        progressText = `${stats.checkinDays} / ${achievement.condition.value}`;
+        break;
+      case 'streak':
+        const streak = stats.streak || 0;
+        progress = Math.min((streak / achievement.condition.value) * 100, 100);
+        progressText = `${streak} / ${achievement.condition.value}`;
+        break;
+      case 'nightKnock':
+        progress = stats.nightKnock ? 100 : 0;
+        progressText = stats.nightKnock ? '已完成' : '未完成';
+        break;
+      case 'earlyKnock':
+        progress = stats.earlyKnock ? 100 : 0;
+        progressText = stats.earlyKnock ? '已完成' : '未完成';
+        break;
+      case 'exchangeCount':
+        progress = Math.min((stats.exchangeCount / achievement.condition.value) * 100, 100);
+        progressText = `${stats.exchangeCount} / ${achievement.condition.value}`;
+        break;
+      case 'titleCount':
+        progress = Math.min((stats.titleCount / achievement.condition.value) * 100, 100);
+        progressText = `${stats.titleCount} / ${achievement.condition.value}`;
+        break;
+    }
+
+    return {
+      ...achievement,
+      unlocked: unlockedIds.has(achievement.id),
+      unlockedAt: userAch ? userAch.unlockedAt : null,
+      progress,
+      progressText
+    };
+  });
+
+  res.json({
+    success: true,
+    achievements: achievementsWithStatus,
+    stats: {
+      total: ACHIEVEMENTS.length,
+      unlocked: unlockedIds.size,
+      progress: (unlockedIds.size / ACHIEVEMENTS.length) * 100
+    }
+  });
+});
+
+app.post('/api/achievements/check', (req, res) => {
+  const { userId, username, combo } = req.body;
+
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+
+  const stats = getUserStats(userId);
+  const now = new Date();
+  const hour = now.getHours();
+
+  if (hour >= 0 && hour < 5) {
+    stats.nightKnock = true;
+  }
+  if (hour >= 5 && hour < 7) {
+    stats.earlyKnock = true;
+  }
+
+  if (combo && combo > stats.maxCombo) {
+    stats.maxCombo = combo;
+  }
+
+  const newlyUnlocked = checkAchievements(userId, stats);
+
+  res.json({
+    success: true,
+    newlyUnlocked,
+    stats
   });
 });
 

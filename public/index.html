@@ -188,6 +188,13 @@
           <span class="inventory-entry-text">我的背包</span>
         </button>
       </div>
+      <div class="achievement-entry-box">
+        <button class="achievement-entry-btn" id="achievementEntryBtn">
+          <span class="achievement-entry-icon">🏅</span>
+          <span class="achievement-entry-text">成就墙</span>
+          <span class="achievement-count-badge" id="achievementCountBadge">0/0</span>
+        </button>
+      </div>
       <div class="equipment-display-box" id="equipmentDisplayBox">
         <h3 class="equipment-title">
           <span class="equipment-icon">⚔️</span>
@@ -360,6 +367,43 @@
       <button class="exchange-success-close" id="exchangeSuccessClose">太棒了</button>
     </div>
   </div>
+
+  <div class="achievement-wall-modal" id="achievementWallModal">
+    <div class="achievement-wall-content">
+      <div class="achievement-wall-header">
+        <h2 class="achievement-wall-title">
+          <span class="achievement-title-icon">🏅</span>
+          成就墙
+        </h2>
+        <div class="achievement-stats-summary">
+          <span class="achievement-unlocked-count" id="achievementUnlockedCount">0</span>
+          <span class="achievement-stats-sep">/</span>
+          <span class="achievement-total-count" id="achievementTotalCount">0</span>
+          <span class="achievement-stats-label">已解锁</span>
+        </div>
+        <button class="achievement-close-btn" id="achievementCloseBtn">&times;</button>
+      </div>
+      <div class="achievement-wall-body">
+        <div class="achievement-categories">
+          <button class="achievement-category-btn active" data-category="all">全部</button>
+          <button class="achievement-category-btn" data-category="敲击">敲击</button>
+          <button class="achievement-category-btn" data-category="连击">连击</button>
+          <button class="achievement-category-btn" data-category="签到">签到</button>
+          <button class="achievement-category-btn" data-category="商城">商城</button>
+          <button class="achievement-category-btn" data-category="特殊">特殊</button>
+          <button class="achievement-category-btn" data-category="收集">收集</button>
+        </div>
+        <div class="achievement-progress-bar">
+          <div class="achievement-progress-fill" id="achievementProgressFill"></div>
+        </div>
+        <div class="achievements-grid" id="achievementsGrid">
+          <div class="achievements-loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="achievement-notification-container" id="achievementNotificationContainer"></div>
 
   <script src="app.js"></script>
 </body>

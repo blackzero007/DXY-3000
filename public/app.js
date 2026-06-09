@@ -27,6 +27,13 @@ class CyberMuyu {
     this.currentInventoryType = 'all';
     this.pendingExchangeItem = null;
     
+    this.achievements = [];
+    this.userAchievements = [];
+    this.achievementStats = null;
+    this.currentAchievementCategory = 'all';
+    this.pendingNotifications = [];
+    this.isShowingNotification = false;
+    
     this.skins = {
       default: {
         name: '棕色木鱼',
@@ -64,6 +71,7 @@ class CyberMuyu {
     this.loadShopItems();
     this.loadUserInventory();
     this.loadUserEquipment();
+    this.loadAchievements();
   }
 
   ensureUserId() {
@@ -141,6 +149,16 @@ class CyberMuyu {
     this.currentAuraDisplay = document.getElementById('currentAuraDisplay');
     this.currentTitleDisplay = document.getElementById('currentTitleDisplay');
     
+    this.achievementEntryBtn = document.getElementById('achievementEntryBtn');
+    this.achievementCountBadge = document.getElementById('achievementCountBadge');
+    this.achievementWallModal = document.getElementById('achievementWallModal');
+    this.achievementCloseBtn = document.getElementById('achievementCloseBtn');
+    this.achievementsGrid = document.getElementById('achievementsGrid');
+    this.achievementUnlockedCount = document.getElementById('achievementUnlockedCount');
+    this.achievementTotalCount = document.getElementById('achievementTotalCount');
+    this.achievementProgressFill = document.getElementById('achievementProgressFill');
+    this.achievementNotificationContainer = document.getElementById('achievementNotificationContainer');
+    
     this.muyuContainer = document.querySelector('.muyu-container');
   }
 
@@ -196,6 +214,8 @@ class CyberMuyu {
           this.closeShopModal();
         } else if (this.inventoryModal.classList.contains('active')) {
           this.closeInventoryModal();
+        } else if (this.achievementWallModal && this.achievementWallModal.classList.contains('active')) {
+          this.closeAchievementWall();
         }
       }
     });
@@ -256,6 +276,22 @@ class CyberMuyu {
       this.exchangeSuccessPopup.addEventListener('click', (e) => {
         if (e.target === this.exchangeSuccessPopup) {
           this.closeExchangeSuccessPopup();
+        }
+      });
+    }
+    
+    if (this.achievementEntryBtn) {
+      this.achievementEntryBtn.addEventListener('click', () => this.openAchievementWall());
+    }
+    
+    if (this.achievementCloseBtn) {
+      this.achievementCloseBtn.addEventListener('click', () => this.closeAchievementWall());
+    }
+    
+    if (this.achievementWallModal) {
+      this.achievementWallModal.addEventListener('click', (e) => {
+        if (e.target === this.achievementWallModal) {
+          this.closeAchievementWall();
         }
       });
     }
@@ -405,7 +441,8 @@ class CyberMuyu {
         },
         body: JSON.stringify({
           userId: this.userId,
-          username: this.username
+          username: this.username,
+          combo: this.combo
         })
       });
       
@@ -419,6 +456,13 @@ class CyberMuyu {
       this.totalMerits = data.totalMerits;
       this.todayMerits = data.todayMerits;
       this.updateStatsDisplay();
+      
+      if (data.newlyUnlockedAchievements && data.newlyUnlockedAchievements.length > 0) {
+        data.newlyUnlockedAchievements.forEach(achievement => {
+          this.showAchievementNotification(achievement);
+        });
+        this.loadAchievements();
+      }
       
     } catch (e) {
       console.error('敲击请求失败:', e);
@@ -668,6 +712,13 @@ class CyberMuyu {
         this.updateStatsDisplay();
         
         this.showRewardPopup(data);
+        
+        if (data.newlyUnlockedAchievements && data.newlyUnlockedAchievements.length > 0) {
+          data.newlyUnlockedAchievements.forEach(achievement => {
+            this.showAchievementNotification(achievement);
+          });
+          this.loadAchievements();
+        }
         
         this.loadRanking();
       } else {
@@ -1035,6 +1086,13 @@ class CyberMuyu {
         this.closeExchangeConfirmModal();
         this.showExchangeSuccess(item.name);
         
+        if (data.newlyUnlockedAchievements && data.newlyUnlockedAchievements.length > 0) {
+          data.newlyUnlockedAchievements.forEach(achievement => {
+            this.showAchievementNotification(achievement);
+          });
+          this.loadAchievements();
+        }
+        
         this.loadShopItems();
         this.renderInventoryItems();
         
@@ -1346,6 +1404,176 @@ class CyberMuyu {
         titleContainer.insertBefore(titleEl, titleContainer.firstChild);
       }
     }
+  }
+
+  async loadAchievements() {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch(`/api/user/achievements?userId=${encodeURIComponent(this.userId)}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        this.userAchievements = data.achievements;
+        this.achievementStats = data.stats;
+        this.updateAchievementBadge();
+        if (this.achievementWallModal && this.achievementWallModal.classList.contains('active')) {
+          this.renderAchievements();
+        }
+      }
+    } catch (e) {
+      console.error('加载成就数据失败:', e);
+    }
+  }
+
+  updateAchievementBadge() {
+    if (!this.achievementCountBadge || !this.achievementStats) return;
+    
+    this.achievementCountBadge.textContent = `${this.achievementStats.unlocked}/${this.achievementStats.total}`;
+  }
+
+  openAchievementWall() {
+    if (!this.achievementWallModal) return;
+    
+    this.achievementWallModal.classList.add('active');
+    this.renderAchievements();
+  }
+
+  closeAchievementWall() {
+    if (!this.achievementWallModal) return;
+    this.achievementWallModal.classList.remove('active');
+  }
+
+  renderAchievements() {
+    if (!this.achievementsGrid || !this.userAchievements) return;
+    
+    if (this.achievementStats) {
+      this.achievementUnlockedCount.textContent = this.achievementStats.unlocked;
+      this.achievementTotalCount.textContent = this.achievementStats.total;
+      this.achievementProgressFill.style.width = `${this.achievementStats.progress}%`;
+    }
+    
+    let achievements = this.userAchievements;
+    
+    if (this.currentAchievementCategory !== 'all') {
+      achievements = achievements.filter(a => a.category === this.currentAchievementCategory);
+    }
+    
+    if (achievements.length === 0) {
+      this.achievementsGrid.innerHTML = '<div class="achievements-loading">暂无成就</div>';
+      return;
+    }
+    
+    const rarityLabels = {
+      common: '普通',
+      rare: '稀有',
+      epic: '史诗',
+      legendary: '传说'
+    };
+    
+    const html = achievements.map(achievement => {
+      const statusClass = achievement.unlocked ? 'unlocked' : 'locked';
+      const unlockedDate = achievement.unlockedAt 
+        ? new Date(achievement.unlockedAt).toLocaleDateString('zh-CN')
+        : '';
+      
+      return `
+        <div class="achievement-card ${statusClass}" data-achievement-id="${achievement.id}">
+          <div class="achievement-icon">${achievement.icon}</div>
+          <div class="achievement-rarity ${achievement.rarity}">${rarityLabels[achievement.rarity] || achievement.rarity}</div>
+          <div class="achievement-name">${this.escapeHtml(achievement.name)}</div>
+          <div class="achievement-desc">${this.escapeHtml(achievement.description)}</div>
+          ${achievement.unlocked 
+            ? `<div class="achievement-unlocked-time">解锁于 ${unlockedDate}</div>`
+            : `
+              <div class="achievement-progress">
+                <div class="achievement-progress-fill" style="width: ${achievement.progress}%"></div>
+              </div>
+              <div class="achievement-progress-text">${achievement.progressText}</div>
+            `
+          }
+        </div>
+      `;
+    }).join('');
+    
+    this.achievementsGrid.innerHTML = html;
+    
+    const categoryBtns = this.achievementWallModal.querySelectorAll('.achievement-category-btn');
+    categoryBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.currentAchievementCategory = btn.dataset.category;
+        this.updateAchievementCategoryUI();
+        this.renderAchievements();
+      });
+    });
+  }
+
+  updateAchievementCategoryUI() {
+    const categoryBtns = this.achievementWallModal.querySelectorAll('.achievement-category-btn');
+    categoryBtns.forEach(btn => {
+      if (btn.dataset.category === this.currentAchievementCategory) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  showAchievementNotification(achievement) {
+    this.pendingNotifications.push(achievement);
+    this.processNotificationQueue();
+  }
+
+  processNotificationQueue() {
+    if (this.isShowingNotification || this.pendingNotifications.length === 0) {
+      return;
+    }
+    
+    const achievement = this.pendingNotifications.shift();
+    this.isShowingNotification = true;
+    
+    const notification = document.createElement('div');
+    notification.className = 'achievement-notification';
+    notification.innerHTML = `
+      <div class="achievement-notification-header">
+        <div class="achievement-notification-icon">${achievement.icon}</div>
+        <div class="achievement-notification-info">
+          <div class="achievement-notification-label">成就解锁</div>
+          <div class="achievement-notification-name">${this.escapeHtml(achievement.name)}</div>
+        </div>
+        <button class="achievement-notification-close">&times;</button>
+      </div>
+      <div class="achievement-notification-desc">${this.escapeHtml(achievement.description)}</div>
+    `;
+    
+    this.achievementNotificationContainer.appendChild(notification);
+    
+    const closeBtn = notification.querySelector('.achievement-notification-close');
+    closeBtn.addEventListener('click', () => {
+      this.closeAchievementNotification(notification);
+    });
+    
+    setTimeout(() => {
+      this.closeAchievementNotification(notification);
+    }, 5000);
+  }
+
+  closeAchievementNotification(notification) {
+    if (!notification.parentNode) {
+      this.isShowingNotification = false;
+      this.processNotificationQueue();
+      return;
+    }
+    
+    notification.style.animation = 'achievementSlideIn 0.3s ease reverse';
+    
+    setTimeout(() => {
+      if (notification.parentNode) {
+        notification.remove();
+      }
+      this.isShowingNotification = false;
+      this.processNotificationQueue();
+    }, 300);
   }
 }
 

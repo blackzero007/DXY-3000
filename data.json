@@ -1,6 +1,6 @@
 {
-  "totalMerits": 3891,
-  "todayMerits": 3000,
+  "totalMerits": 4006,
+  "todayMerits": 3115,
   "lastResetDate": "Wed Jun 10 2026",
   "rankings": [
     {
@@ -12,10 +12,21 @@
       "userId": "test_user_exchange_2",
       "username": "测试兑换用户2",
       "merits": 400
+    },
+    {
+      "userId": "test_user_achievements",
+      "username": "成就测试用户",
+      "merits": 115
     }
   ],
   "userCheckins": {
     "user_hh9x8caza": {
+      "dates": [
+        "2026-06-09"
+      ],
+      "lastBonus7Day": null
+    },
+    "test_user_achievements": {
       "dates": [
         "2026-06-09"
       ],
@@ -233,6 +244,50 @@
       "skin": "gold",
       "aura": null,
       "title": "初入空门"
+    }
+  },
+  "userAchievements": {
+    "test_user_achievements": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-09T18:00:13.781Z"
+      },
+      {
+        "id": "night_owl",
+        "unlockedAt": "2026-06-09T18:00:13.781Z"
+      },
+      {
+        "id": "combo_10",
+        "unlockedAt": "2026-06-09T18:00:13.809Z"
+      },
+      {
+        "id": "combo_50",
+        "unlockedAt": "2026-06-09T18:00:13.887Z"
+      },
+      {
+        "id": "knock_100",
+        "unlockedAt": "2026-06-09T18:00:13.986Z"
+      },
+      {
+        "id": "combo_100",
+        "unlockedAt": "2026-06-09T18:00:13.986Z"
+      },
+      {
+        "id": "first_checkin",
+        "unlockedAt": "2026-06-09T18:00:13.993Z"
+      }
+    ]
+  },
+  "userStats": {
+    "test_user_achievements": {
+      "totalKnocks": 100,
+      "maxCombo": 100,
+      "checkinDays": 1,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": true,
+      "earlyKnock": false,
+      "streak": 1
     }
   }
 }
