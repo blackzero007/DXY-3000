@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>赛博木鱼 · Cyber Muyu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <header class="header">
+    <div class="header-content">
+      <div class="stats-card">
+        <div class="stat-label">全球总功德</div>
+        <div class="stat-value" id="totalMerits">0</div>
+      </div>
+      <div class="title-container">
+        <h1 class="title">赛博木鱼</h1>
+        <p class="subtitle">CYBER MUYU · 电子修行</p>
+      </div>
+      <div class="stats-card">
+        <div class="stat-label">今日功德榜</div>
+        <div class="stat-value" id="todayMerits">0</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="left-panel">
+      <div class="ranking-box">
+        <h2 class="ranking-title">
+          <span class="ranking-icon">🏆</span>
+          今日排行榜
+        </h2>
+        <div class="ranking-list" id="rankingList">
+          <div class="ranking-loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="center-panel">
+      <div class="merit-counter">
+        <span class="counter-label">我的功德</span>
+        <span class="counter-value" id="userMerits">0</span>
+      </div>
+
+      <div class="muyu-container">
+        <div class="muyu-glow"></div>
+        <div class="muyu" id="muyu">
+          <svg viewBox="0 0 200 200" class="muyu-icon">
+            <defs>
+              <radialGradient id="muyuGradient" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" style="stop-color:#8B4513;stop-opacity:1" />
+                <stop offset="50%" style="stop-color:#654321;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#3d2817;stop-opacity:1" />
+              </radialGradient>
+              <filter id="neonGlow">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                <feMerge>
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <ellipse cx="100" cy="110" rx="80" ry="60" fill="url(#muyuGradient)" stroke="#ff00ff" stroke-width="2" filter="url(#neonGlow)"/>
+            <ellipse cx="100" cy="105" rx="65" ry="48" fill="#2a1810" stroke="#00ffff" stroke-width="1"/>
+            <path d="M 60 100 Q 100 80 140 100 Q 100 120 60 100" fill="#ff00ff" opacity="0.6" filter="url(#neonGlow)"/>
+            <ellipse cx="75" cy="95" rx="8" ry="5" fill="#00ffff" opacity="0.8"/>
+            <ellipse cx="125" cy="95" rx="8" ry="5" fill="#00ffff" opacity="0.8"/>
+            <circle cx="75" cy="95" r="3" fill="#fff"/>
+            <circle cx="125" cy="95" r="3" fill="#fff"/>
+            <path d="M 85 115 Q 100 125 115 115" stroke="#ff00ff" stroke-width="2" fill="none" filter="url(#neonGlow)"/>
+            <rect x="85" y="55" width="30" height="15" rx="3" fill="#654321" stroke="#00ffff" stroke-width="1"/>
+            <ellipse cx="100" cy="50" rx="20" ry="8" fill="#8B4513" stroke="#ff00ff" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="stick-container" id="stickContainer">
+          <div class="stick" id="stick">
+            <div class="stick-handle"></div>
+            <div class="stick-head"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="float-container" id="floatContainer"></div>
+
+      <p class="hint-text">点击木鱼，积攒功德</p>
+      
+      <div class="username-input">
+        <input type="text" id="usernameInput" placeholder="输入你的法号（可选）" maxlength="12">
+        <button id="saveNameBtn">确认</button>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="info-box">
+        <h3 class="info-title">📜 修行须知</h3>
+        <ul class="info-list">
+          <li>心诚则灵，每敲一下功德+1</li>
+          <li>每日0点重置排行榜</li>
+          <li>连续敲击可积累连击加成</li>
+          <li>赛博修行，电子功德</li>
+        </ul>
+      </div>
+      <div class="combo-box">
+        <div class="combo-label">连击</div>
+        <div class="combo-value" id="comboValue">0</div>
+        <div class="combo-bar">
+          <div class="combo-bar-fill" id="comboBarFill"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2024 赛博木鱼 | 电子修行，功德无量</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

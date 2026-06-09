@@ -1,0 +1,13 @@
+{
+  "name": "cyber-muyu",
+  "version": "1.0.0",
+  "description": "赛博木鱼 - 赛博朋克风格的电子木鱼",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
