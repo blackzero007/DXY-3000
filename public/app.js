@@ -16,6 +16,17 @@ class CyberMuyu {
     
     this.currentSkin = localStorage.getItem('cyberMuyuSkin') || 'default';
     
+    this.shopItems = [];
+    this.userInventory = [];
+    this.userEquipment = {
+      skin: 'default',
+      aura: null,
+      title: null
+    };
+    this.currentShopCategory = 'all';
+    this.currentInventoryType = 'all';
+    this.pendingExchangeItem = null;
+    
     this.skins = {
       default: {
         name: '棕色木鱼',
@@ -50,6 +61,9 @@ class CyberMuyu {
     this.loadCheckinStatus();
     this.loadSutras();
     this.loadUserSkin();
+    this.loadShopItems();
+    this.loadUserInventory();
+    this.loadUserEquipment();
   }
 
   ensureUserId() {
@@ -97,6 +111,37 @@ class CyberMuyu {
     
     this.skinListEl = document.getElementById('skinList');
     this.skinItems = [];
+    
+    this.shopEntryBtn = document.getElementById('shopEntryBtn');
+    this.inventoryEntryBtn = document.getElementById('inventoryEntryBtn');
+    this.shopModal = document.getElementById('shopModal');
+    this.shopCloseBtn = document.getElementById('shopCloseBtn');
+    this.shopItemsGrid = document.getElementById('shopItemsGrid');
+    this.shopUserMeritsEl = document.getElementById('shopUserMerits');
+    this.shopCategoryBtns = [];
+    
+    this.inventoryModal = document.getElementById('inventoryModal');
+    this.inventoryCloseBtn = document.getElementById('inventoryCloseBtn');
+    this.inventoryItemsGrid = document.getElementById('inventoryItemsGrid');
+    this.inventoryTabBtns = [];
+    
+    this.exchangeConfirmModal = document.getElementById('exchangeConfirmModal');
+    this.exchangeConfirmIcon = document.getElementById('exchangeConfirmIcon');
+    this.exchangeConfirmItemName = document.getElementById('exchangeConfirmItemName');
+    this.exchangeConfirmItemDesc = document.getElementById('exchangeConfirmItemDesc');
+    this.exchangeConfirmPrice = document.getElementById('exchangeConfirmPrice');
+    this.exchangeCancelBtn = document.getElementById('exchangeCancelBtn');
+    this.exchangeConfirmBtn = document.getElementById('exchangeConfirmBtn');
+    
+    this.exchangeSuccessPopup = document.getElementById('exchangeSuccessPopup');
+    this.exchangeSuccessItemName = document.getElementById('exchangeSuccessItemName');
+    this.exchangeSuccessClose = document.getElementById('exchangeSuccessClose');
+    
+    this.currentSkinDisplay = document.getElementById('currentSkinDisplay');
+    this.currentAuraDisplay = document.getElementById('currentAuraDisplay');
+    this.currentTitleDisplay = document.getElementById('currentTitleDisplay');
+    
+    this.muyuContainer = document.querySelector('.muyu-container');
   }
 
   bindEvents() {
@@ -139,13 +184,81 @@ class CyberMuyu {
         this.hit();
       }
       if (e.code === 'Escape' && !e.repeat) {
-        if (this.checkinRewardPopup.classList.contains('active')) {
+        if (this.exchangeSuccessPopup.classList.contains('active')) {
+          this.closeExchangeSuccessPopup();
+        } else if (this.exchangeConfirmModal.classList.contains('active')) {
+          this.closeExchangeConfirmModal();
+        } else if (this.checkinRewardPopup.classList.contains('active')) {
           this.closeRewardPopup();
         } else if (this.checkinModal.classList.contains('active')) {
           this.closeCheckinModal();
+        } else if (this.shopModal.classList.contains('active')) {
+          this.closeShopModal();
+        } else if (this.inventoryModal.classList.contains('active')) {
+          this.closeInventoryModal();
         }
       }
     });
+    
+    if (this.shopEntryBtn) {
+      this.shopEntryBtn.addEventListener('click', () => this.openShopModal());
+    }
+    
+    if (this.shopCloseBtn) {
+      this.shopCloseBtn.addEventListener('click', () => this.closeShopModal());
+    }
+    
+    if (this.shopModal) {
+      this.shopModal.addEventListener('click', (e) => {
+        if (e.target === this.shopModal) {
+          this.closeShopModal();
+        }
+      });
+    }
+    
+    if (this.inventoryEntryBtn) {
+      this.inventoryEntryBtn.addEventListener('click', () => this.openInventoryModal());
+    }
+    
+    if (this.inventoryCloseBtn) {
+      this.inventoryCloseBtn.addEventListener('click', () => this.closeInventoryModal());
+    }
+    
+    if (this.inventoryModal) {
+      this.inventoryModal.addEventListener('click', (e) => {
+        if (e.target === this.inventoryModal) {
+          this.closeInventoryModal();
+        }
+      });
+    }
+    
+    if (this.exchangeCancelBtn) {
+      this.exchangeCancelBtn.addEventListener('click', () => this.closeExchangeConfirmModal());
+    }
+    
+    if (this.exchangeConfirmBtn) {
+      this.exchangeConfirmBtn.addEventListener('click', () => this.doExchange());
+    }
+    
+    if (this.exchangeSuccessClose) {
+      this.exchangeSuccessClose.addEventListener('click', () => this.closeExchangeSuccessPopup());
+    }
+    
+    if (this.exchangeConfirmModal) {
+      this.exchangeConfirmModal.addEventListener('click', (e) => {
+        if (e.target === this.exchangeConfirmModal) {
+          this.closeExchangeConfirmModal();
+        }
+      });
+    }
+    
+    if (this.exchangeSuccessPopup) {
+      this.exchangeSuccessPopup.addEventListener('click', (e) => {
+        if (e.target === this.exchangeSuccessPopup) {
+          this.closeExchangeSuccessPopup();
+        }
+      });
+    }
   }
 
   initAudio() {
@@ -722,6 +835,509 @@ class CyberMuyu {
       });
     } catch (e) {
       console.error('保存用户皮肤失败:', e);
+    }
+  }
+
+  async loadShopItems() {
+    try {
+      const response = await fetch('/api/shop/items');
+      const data = await response.json();
+      
+      if (data.success) {
+        this.shopItems = data.items;
+        this.renderShopItems();
+      }
+    } catch (e) {
+      console.error('加载商城商品失败:', e);
+    }
+  }
+
+  renderShopItems() {
+    if (!this.shopItemsGrid) return;
+    
+    let items = this.shopItems;
+    
+    if (this.currentShopCategory !== 'all') {
+      items = items.filter(item => item.category === this.currentShopCategory);
+    }
+    
+    if (items.length === 0) {
+      this.shopItemsGrid.innerHTML = '<div class="shop-loading">暂无商品</div>';
+      return;
+    }
+    
+    const ownedItemIds = new Set(this.userInventory.map(inv => inv.itemId));
+    
+    const html = items.map(item => {
+      const isOwned = ownedItemIds.has(item.id);
+      const isSoldOut = item.stock === 0;
+      const canAfford = this.userMerits >= item.price;
+      
+      let stockText = '';
+      if (item.stock > 0) {
+        stockText = `库存: ${item.stock}`;
+      } else if (item.stock === -1) {
+        stockText = '库存: 无限';
+      }
+      
+      const stockLow = item.stock > 0 && item.stock <= 10;
+      
+      let btnText = '兑换';
+      let btnClass = '';
+      let disabled = false;
+      
+      if (isOwned) {
+        btnText = '已拥有';
+        btnClass = 'owned';
+        disabled = true;
+      } else if (isSoldOut) {
+        btnText = '已售罄';
+        btnClass = '';
+        disabled = true;
+      } else if (!canAfford) {
+        btnText = '功德不足';
+        btnClass = '';
+        disabled = true;
+      }
+      
+      return `
+        <div class="shop-item-card ${isSoldOut ? 'sold-out' : ''} ${isOwned ? 'owned' : ''}" data-item-id="${item.id}">
+          <div class="shop-item-icon">${item.icon}</div>
+          <div class="shop-item-name">${this.escapeHtml(item.name)}</div>
+          <div class="shop-item-desc">${this.escapeHtml(item.description)}</div>
+          <div class="shop-item-price">${item.price} 功德</div>
+          <div class="shop-item-stock ${stockLow ? 'low' : ''}">${stockText}</div>
+          <button class="shop-item-btn ${btnClass}" ${disabled ? 'disabled' : ''} data-item-id="${item.id}">
+            ${btnText}
+          </button>
+        </div>
+      `;
+    }).join('');
+    
+    this.shopItemsGrid.innerHTML = html;
+    
+    this.shopItemsGrid.querySelectorAll('.shop-item-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const itemId = btn.dataset.itemId;
+        this.openExchangeConfirm(itemId);
+      });
+    });
+    
+    const categoryBtns = document.querySelectorAll('.shop-category-btn');
+    this.shopCategoryBtns = Array.from(categoryBtns);
+    categoryBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.currentShopCategory = btn.dataset.category;
+        this.updateShopCategoryUI();
+        this.renderShopItems();
+      });
+    });
+  }
+
+  updateShopCategoryUI() {
+    this.shopCategoryBtns.forEach(btn => {
+      if (btn.dataset.category === this.currentShopCategory) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  openShopModal() {
+    if (!this.shopModal) return;
+    
+    if (this.shopUserMeritsEl) {
+      this.shopUserMeritsEl.textContent = this.userMerits.toLocaleString();
+    }
+    
+    this.shopModal.classList.add('active');
+    this.renderShopItems();
+  }
+
+  closeShopModal() {
+    if (!this.shopModal) return;
+    this.shopModal.classList.remove('active');
+  }
+
+  openExchangeConfirm(itemId) {
+    const item = this.shopItems.find(i => i.id === itemId);
+    if (!item) return;
+    
+    this.pendingExchangeItem = item;
+    
+    if (this.exchangeConfirmIcon) {
+      this.exchangeConfirmIcon.textContent = item.icon;
+    }
+    if (this.exchangeConfirmItemName) {
+      this.exchangeConfirmItemName.textContent = item.name;
+    }
+    if (this.exchangeConfirmItemDesc) {
+      this.exchangeConfirmItemDesc.textContent = item.description;
+    }
+    if (this.exchangeConfirmPrice) {
+      this.exchangeConfirmPrice.textContent = item.price;
+    }
+    
+    if (this.exchangeConfirmModal) {
+      this.exchangeConfirmModal.classList.add('active');
+    }
+  }
+
+  closeExchangeConfirmModal() {
+    if (!this.exchangeConfirmModal) return;
+    this.exchangeConfirmModal.classList.remove('active');
+    this.pendingExchangeItem = null;
+  }
+
+  async doExchange() {
+    if (!this.pendingExchangeItem || !this.userId) return;
+    
+    const item = this.pendingExchangeItem;
+    
+    this.exchangeConfirmBtn.disabled = true;
+    this.exchangeConfirmBtn.textContent = '兑换中...';
+    
+    try {
+      const response = await fetch('/api/shop/exchange', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: this.userId,
+          username: this.username,
+          itemId: item.id
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        this.userMerits = data.userMerits;
+        this.updateUserMerits();
+        localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
+        
+        this.userInventory = data.inventory;
+        this.userEquipment = data.equipment;
+        
+        this.updateEquipmentDisplay();
+        this.applyEquipmentEffects();
+        
+        this.closeExchangeConfirmModal();
+        this.showExchangeSuccess(item.name);
+        
+        this.loadShopItems();
+        this.renderInventoryItems();
+        
+        if (this.shopUserMeritsEl) {
+          this.shopUserMeritsEl.textContent = this.userMerits.toLocaleString();
+        }
+        
+        this.loadStats();
+      } else {
+        alert(data.message || '兑换失败');
+        this.exchangeConfirmBtn.disabled = false;
+        this.exchangeConfirmBtn.textContent = '确认兑换';
+      }
+    } catch (e) {
+      console.error('兑换失败:', e);
+      alert('兑换失败，请稍后重试');
+      this.exchangeConfirmBtn.disabled = false;
+      this.exchangeConfirmBtn.textContent = '确认兑换';
+    }
+  }
+
+  showExchangeSuccess(itemName) {
+    if (!this.exchangeSuccessPopup || !this.exchangeSuccessItemName) return;
+    
+    this.exchangeSuccessItemName.textContent = itemName;
+    this.exchangeSuccessPopup.classList.add('active');
+  }
+
+  closeExchangeSuccessPopup() {
+    if (!this.exchangeSuccessPopup) return;
+    this.exchangeSuccessPopup.classList.remove('active');
+  }
+
+  async loadUserInventory() {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch(`/api/user/inventory?userId=${encodeURIComponent(this.userId)}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        this.userInventory = data.inventory;
+        this.userEquipment = data.equipment;
+        this.renderInventoryItems();
+        this.updateEquipmentDisplay();
+        this.applyEquipmentEffects();
+      }
+    } catch (e) {
+      console.error('加载用户背包失败:', e);
+    }
+  }
+
+  renderInventoryItems() {
+    if (!this.inventoryItemsGrid) return;
+    
+    let items = this.userInventory;
+    
+    if (this.currentInventoryType !== 'all') {
+      items = items.filter(item => item.type === this.currentInventoryType);
+    }
+    
+    if (items.length === 0) {
+      this.inventoryItemsGrid.innerHTML = '<div class="inventory-empty">背包空空如也，快去商城兑换吧！</div>';
+      return;
+    }
+    
+    const html = items.map(item => {
+      const isEquipped = this.isItemEquipped(item);
+      
+      const typeLabels = {
+        skin: '皮肤',
+        aura: '特效',
+        title: '称号'
+      };
+      
+      let btnText = isEquipped ? '已装备' : '装备';
+      let btnClass = isEquipped ? 'equipped' : '';
+      
+      return `
+        <div class="inventory-item-card ${isEquipped ? 'equipped' : ''}">
+          ${isEquipped ? '<div class="inventory-equipped-badge">装备中</div>' : ''}
+          <div class="inventory-item-icon">${item.icon}</div>
+          <div class="inventory-item-name">${this.escapeHtml(item.name)}</div>
+          <div class="inventory-item-type">${typeLabels[item.type] || item.type}</div>
+          <button class="inventory-item-btn ${btnClass}" data-item-id="${item.itemId}" data-item-type="${item.type}">
+            ${btnText}
+          </button>
+        </div>
+      `;
+    }).join('');
+    
+    this.inventoryItemsGrid.innerHTML = html;
+    
+    this.inventoryItemsGrid.querySelectorAll('.inventory-item-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.itemId;
+        const itemType = btn.dataset.itemType;
+        
+        if (this.isItemEquippedById(itemId)) {
+          this.unequipItem(itemType);
+        } else {
+          this.equipItem(itemId);
+        }
+      });
+    });
+    
+    const tabBtns = document.querySelectorAll('.inventory-tab-btn');
+    this.inventoryTabBtns = Array.from(tabBtns);
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.currentInventoryType = btn.dataset.type;
+        this.updateInventoryTabUI();
+        this.renderInventoryItems();
+      });
+    });
+  }
+
+  updateInventoryTabUI() {
+    this.inventoryTabBtns.forEach(btn => {
+      if (btn.dataset.type === this.currentInventoryType) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  isItemEquipped(item) {
+    if (!this.userEquipment) return false;
+    
+    switch (item.type) {
+      case 'skin':
+        return this.userEquipment.skin === item.value;
+      case 'aura':
+        return this.userEquipment.aura === item.value;
+      case 'title':
+        return this.userEquipment.title === item.value;
+      default:
+        return false;
+    }
+  }
+
+  isItemEquippedById(itemId) {
+    const item = this.userInventory.find(inv => inv.itemId === itemId);
+    if (!item) return false;
+    return this.isItemEquipped(item);
+  }
+
+  async equipItem(itemId) {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch('/api/user/equipment/equip', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: this.userId,
+          itemId: itemId
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        this.userEquipment = data.equipment;
+        this.renderInventoryItems();
+        this.updateEquipmentDisplay();
+        this.applyEquipmentEffects();
+        
+        if (this.userEquipment.skin) {
+          this.currentSkin = this.userEquipment.skin;
+          localStorage.setItem('cyberMuyuSkin', this.userEquipment.skin);
+          this.applySkin(this.userEquipment.skin);
+          this.updateSkinUI();
+        }
+      } else {
+        alert(data.message || '装备失败');
+      }
+    } catch (e) {
+      console.error('装备失败:', e);
+      alert('装备失败，请稍后重试');
+    }
+  }
+
+  async unequipItem(type) {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch('/api/user/equipment/unequip', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: this.userId,
+          type: type
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        this.userEquipment = data.equipment;
+        this.renderInventoryItems();
+        this.updateEquipmentDisplay();
+        this.applyEquipmentEffects();
+        
+        if (type === 'skin') {
+          this.currentSkin = 'default';
+          localStorage.setItem('cyberMuyuSkin', 'default');
+          this.applySkin('default');
+          this.updateSkinUI();
+        }
+      } else {
+        alert(data.message || '卸下失败');
+      }
+    } catch (e) {
+      console.error('卸下失败:', e);
+      alert('卸下失败，请稍后重试');
+    }
+  }
+
+  openInventoryModal() {
+    if (!this.inventoryModal) return;
+    this.inventoryModal.classList.add('active');
+    this.renderInventoryItems();
+  }
+
+  closeInventoryModal() {
+    if (!this.inventoryModal) return;
+    this.inventoryModal.classList.remove('active');
+  }
+
+  async loadUserEquipment() {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch(`/api/user/equipment?userId=${encodeURIComponent(this.userId)}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        this.userEquipment = data.equipment;
+        this.updateEquipmentDisplay();
+        this.applyEquipmentEffects();
+        
+        if (this.userEquipment.skin && this.userEquipment.skin !== 'default') {
+          this.currentSkin = this.userEquipment.skin;
+          localStorage.setItem('cyberMuyuSkin', this.userEquipment.skin);
+          this.applySkin(this.userEquipment.skin);
+          this.updateSkinUI();
+        }
+      }
+    } catch (e) {
+      console.error('加载用户装备失败:', e);
+    }
+  }
+
+  updateEquipmentDisplay() {
+    if (!this.userEquipment) return;
+    
+    if (this.currentSkinDisplay) {
+      const skinName = this.skins[this.userEquipment.skin]?.name || '棕色木鱼';
+      this.currentSkinDisplay.textContent = skinName;
+    }
+    
+    if (this.currentAuraDisplay) {
+      const auraNames = {
+        golden: '金光护体',
+        rainbow: '七彩霓虹',
+        fire: '烈焰燃烧'
+      };
+      this.currentAuraDisplay.textContent = this.userEquipment.aura 
+        ? (auraNames[this.userEquipment.aura] || this.userEquipment.aura) 
+        : '无';
+    }
+    
+    if (this.currentTitleDisplay) {
+      this.currentTitleDisplay.textContent = this.userEquipment.title || '无';
+    }
+  }
+
+  applyEquipmentEffects() {
+    if (!this.muyuContainer) return;
+    
+    const oldAura = this.muyuContainer.querySelector('.muyu-aura');
+    if (oldAura) {
+      oldAura.remove();
+    }
+    
+    if (this.userEquipment && this.userEquipment.aura) {
+      const auraEl = document.createElement('div');
+      auraEl.className = `muyu-aura ${this.userEquipment.aura}`;
+      this.muyuContainer.insertBefore(auraEl, this.muyuContainer.firstChild);
+    }
+    
+    const oldTitle = document.querySelector('.title-display');
+    if (oldTitle) {
+      oldTitle.remove();
+    }
+    
+    if (this.userEquipment && this.userEquipment.title) {
+      const titleContainer = document.querySelector('.merit-counter');
+      if (titleContainer) {
+        const titleEl = document.createElement('div');
+        titleEl.className = 'title-display';
+        titleEl.innerHTML = `<span class="title-badge">${this.escapeHtml(this.userEquipment.title)}</span>`;
+        titleContainer.insertBefore(titleEl, titleContainer.firstChild);
+      }
     }
   }
 }

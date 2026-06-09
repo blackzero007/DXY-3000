@@ -1,14 +1,8 @@
 {
-  "totalMerits": 680,
-  "todayMerits": 680,
-  "lastResetDate": "Tue Jun 09 2026",
-  "rankings": [
-    {
-      "userId": "user_hh9x8caza",
-      "username": "平僧",
-      "merits": 680
-    }
-  ],
+  "totalMerits": 891,
+  "todayMerits": 0,
+  "lastResetDate": "Wed Jun 10 2026",
+  "rankings": [],
   "userCheckins": {
     "user_hh9x8caza": {
       "dates": [
@@ -20,5 +14,130 @@
   "userSkins": {
     "user_hh9x8caza": "gold",
     "test_user_123": "gold"
-  }
+  },
+  "shopItems": [
+    {
+      "id": "skin_gold",
+      "name": "金色木鱼皮肤",
+      "description": "尊贵黄金质感，彰显身份",
+      "type": "skin",
+      "value": "gold",
+      "price": 500,
+      "stock": -1,
+      "perUserLimit": 1,
+      "icon": "🥇",
+      "category": "皮肤"
+    },
+    {
+      "id": "skin_jade",
+      "name": "玉石木鱼皮肤",
+      "description": "翡翠玉石材质，温润如玉",
+      "type": "skin",
+      "value": "jade",
+      "price": 800,
+      "stock": -1,
+      "perUserLimit": 1,
+      "icon": "💎",
+      "category": "皮肤"
+    },
+    {
+      "id": "skin_cyber",
+      "name": "赛博电子皮肤",
+      "description": "未来科技风格，酷炫十足",
+      "type": "skin",
+      "value": "cyber",
+      "price": 1200,
+      "stock": -1,
+      "perUserLimit": 1,
+      "icon": "🤖",
+      "category": "皮肤"
+    },
+    {
+      "id": "aura_golden",
+      "name": "金光护体光环",
+      "description": "周身环绕金色光芒",
+      "type": "aura",
+      "value": "golden",
+      "price": 1500,
+      "stock": 100,
+      "perUserLimit": 1,
+      "icon": "✨",
+      "category": "特效"
+    },
+    {
+      "id": "aura_rainbow",
+      "name": "七彩霓虹光环",
+      "description": "彩虹色流动光环",
+      "type": "aura",
+      "value": "rainbow",
+      "price": 2500,
+      "stock": 50,
+      "perUserLimit": 1,
+      "icon": "🌈",
+      "category": "特效"
+    },
+    {
+      "id": "aura_fire",
+      "name": "烈焰燃烧光环",
+      "description": "火焰熊熊燃烧特效",
+      "type": "aura",
+      "value": "fire",
+      "price": 3000,
+      "stock": 30,
+      "perUserLimit": 1,
+      "icon": "🔥",
+      "category": "特效"
+    },
+    {
+      "id": "title_beginner",
+      "name": "初入空门称号",
+      "description": "修行入门者的称号",
+      "type": "title",
+      "value": "初入空门",
+      "price": 100,
+      "stock": -1,
+      "perUserLimit": 1,
+      "icon": "📿",
+      "category": "称号"
+    },
+    {
+      "id": "title_devotee",
+      "name": "虔诚居士称号",
+      "description": "虔诚修行的居士",
+      "type": "title",
+      "value": "虔诚居士",
+      "price": 500,
+      "stock": -1,
+      "perUserLimit": 1,
+      "icon": "🙏",
+      "category": "称号"
+    },
+    {
+      "id": "title_master",
+      "name": "功德大师称号",
+      "description": "功德无量的大师",
+      "type": "title",
+      "value": "功德大师",
+      "price": 2000,
+      "stock": 100,
+      "perUserLimit": 1,
+      "icon": "👑",
+      "category": "称号"
+    },
+    {
+      "id": "title_cyber_monk",
+      "name": "赛博禅师称号",
+      "description": "电子修行的最高荣誉",
+      "type": "title",
+      "value": "赛博禅师",
+      "price": 5000,
+      "stock": 20,
+      "perUserLimit": 1,
+      "icon": "🧘",
+      "category": "称号"
+    }
+  ],
+  "userInventory": {},
+  "userExchangeRecords": {},
+  "userEquipment": {}
 }

@@ -16,7 +16,11 @@ let data = {
   lastResetDate: new Date().toDateString(),
   rankings: [],
   userCheckins: {},
-  userSkins: {}
+  userSkins: {},
+  shopItems: [],
+  userInventory: {},
+  userExchangeRecords: {},
+  userEquipment: {}
 };
 
 function loadData() {
@@ -47,6 +51,19 @@ function loadData() {
   if (!data.userSkins) {
     data.userSkins = {};
   }
+  if (!data.shopItems) {
+    data.shopItems = [];
+  }
+  if (!data.userInventory) {
+    data.userInventory = {};
+  }
+  if (!data.userExchangeRecords) {
+    data.userExchangeRecords = {};
+  }
+  if (!data.userEquipment) {
+    data.userEquipment = {};
+  }
+  initShopItems();
 }
 
 function saveData() {
@@ -331,6 +348,136 @@ app.get('/api/sutras', (req, res) => {
   });
 });
 
+const DEFAULT_SHOP_ITEMS = [
+  {
+    id: 'skin_gold',
+    name: '金色木鱼皮肤',
+    description: '尊贵黄金质感，彰显身份',
+    type: 'skin',
+    value: 'gold',
+    price: 500,
+    stock: -1,
+    perUserLimit: 1,
+    icon: '🥇',
+    category: '皮肤'
+  },
+  {
+    id: 'skin_jade',
+    name: '玉石木鱼皮肤',
+    description: '翡翠玉石材质，温润如玉',
+    type: 'skin',
+    value: 'jade',
+    price: 800,
+    stock: -1,
+    perUserLimit: 1,
+    icon: '💎',
+    category: '皮肤'
+  },
+  {
+    id: 'skin_cyber',
+    name: '赛博电子皮肤',
+    description: '未来科技风格，酷炫十足',
+    type: 'skin',
+    value: 'cyber',
+    price: 1200,
+    stock: -1,
+    perUserLimit: 1,
+    icon: '🤖',
+    category: '皮肤'
+  },
+  {
+    id: 'aura_golden',
+    name: '金光护体光环',
+    description: '周身环绕金色光芒',
+    type: 'aura',
+    value: 'golden',
+    price: 1500,
+    stock: 100,
+    perUserLimit: 1,
+    icon: '✨',
+    category: '特效'
+  },
+  {
+    id: 'aura_rainbow',
+    name: '七彩霓虹光环',
+    description: '彩虹色流动光环',
+    type: 'aura',
+    value: 'rainbow',
+    price: 2500,
+    stock: 50,
+    perUserLimit: 1,
+    icon: '🌈',
+    category: '特效'
+  },
+  {
+    id: 'aura_fire',
+    name: '烈焰燃烧光环',
+    description: '火焰熊熊燃烧特效',
+    type: 'aura',
+    value: 'fire',
+    price: 3000,
+    stock: 30,
+    perUserLimit: 1,
+    icon: '🔥',
+    category: '特效'
+  },
+  {
+    id: 'title_beginner',
+    name: '初入空门称号',
+    description: '修行入门者的称号',
+    type: 'title',
+    value: '初入空门',
+    price: 100,
+    stock: -1,
+    perUserLimit: 1,
+    icon: '📿',
+    category: '称号'
+  },
+  {
+    id: 'title_devotee',
+    name: '虔诚居士称号',
+    description: '虔诚修行的居士',
+    type: 'title',
+    value: '虔诚居士',
+    price: 500,
+    stock: -1,
+    perUserLimit: 1,
+    icon: '🙏',
+    category: '称号'
+  },
+  {
+    id: 'title_master',
+    name: '功德大师称号',
+    description: '功德无量的大师',
+    type: 'title',
+    value: '功德大师',
+    price: 2000,
+    stock: 100,
+    perUserLimit: 1,
+    icon: '👑',
+    category: '称号'
+  },
+  {
+    id: 'title_cyber_monk',
+    name: '赛博禅师称号',
+    description: '电子修行的最高荣誉',
+    type: 'title',
+    value: '赛博禅师',
+    price: 5000,
+    stock: 20,
+    perUserLimit: 1,
+    icon: '🧘',
+    category: '称号'
+  }
+];
+
+function initShopItems() {
+  if (data.shopItems.length === 0) {
+    data.shopItems = DEFAULT_SHOP_ITEMS.map(item => ({ ...item }));
+    saveData();
+  }
+}
+
 const VALID_SKINS = ['default', 'gold', 'jade', 'cyber'];
 
 app.get('/api/user/skin', (req, res) => {
@@ -380,6 +527,288 @@ app.post('/api/user/skin', (req, res) => {
   res.json({
     success: true,
     skin: skin
+  });
+});
+
+app.get('/api/shop/items', (req, res) => {
+  const { category } = req.query;
+  
+  let items = data.shopItems;
+  
+  if (category) {
+    items = items.filter(item => item.category === category);
+  }
+  
+  const itemsWithInfo = items.map(item => ({
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    type: item.type,
+    value: item.value,
+    price: item.price,
+    stock: item.stock,
+    perUserLimit: item.perUserLimit,
+    icon: item.icon,
+    category: item.category
+  }));
+  
+  res.json({
+    success: true,
+    items: itemsWithInfo
+  });
+});
+
+app.get('/api/user/inventory', (req, res) => {
+  const { userId } = req.query;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  const inventory = data.userInventory[userId] || [];
+  const equipment = data.userEquipment[userId] || {};
+  
+  res.json({
+    success: true,
+    inventory,
+    equipment
+  });
+});
+
+app.post('/api/shop/exchange', (req, res) => {
+  const { userId, username, itemId } = req.body;
+  
+  if (!userId || !itemId) {
+    return res.json({
+      success: false,
+      message: '缺少必要参数'
+    });
+  }
+  
+  const item = data.shopItems.find(i => i.id === itemId);
+  
+  if (!item) {
+    return res.json({
+      success: false,
+      message: '商品不存在'
+    });
+  }
+  
+  if (item.stock === 0) {
+    return res.json({
+      success: false,
+      message: '商品已售罄'
+    });
+  }
+  
+  if (!data.userInventory[userId]) {
+    data.userInventory[userId] = [];
+  }
+  
+  const userInventory = data.userInventory[userId];
+  const userExchangeCount = userInventory.filter(inv => inv.itemId === itemId).length;
+  
+  if (item.perUserLimit > 0 && userExchangeCount >= item.perUserLimit) {
+    return res.json({
+      success: false,
+      message: '已达到个人兑换上限'
+    });
+  }
+  
+  let userRank = data.rankings.find(r => r.userId === userId);
+  const userMerits = userRank ? userRank.merits : 0;
+  
+  if (userMerits < item.price) {
+    return res.json({
+      success: false,
+      message: '功德不足'
+    });
+  }
+  
+  userRank.merits -= item.price;
+  
+  if (item.stock > 0) {
+    item.stock -= 1;
+  }
+  
+  const inventoryItem = {
+    itemId: item.id,
+    name: item.name,
+    type: item.type,
+    value: item.value,
+    icon: item.icon,
+    category: item.category,
+    exchangeTime: new Date().toISOString()
+  };
+  
+  userInventory.push(inventoryItem);
+  
+  if (!data.userExchangeRecords[userId]) {
+    data.userExchangeRecords[userId] = [];
+  }
+  data.userExchangeRecords[userId].push({
+    itemId: item.id,
+    itemName: item.name,
+    price: item.price,
+    time: new Date().toISOString()
+  });
+  
+  if (!data.userEquipment[userId]) {
+    data.userEquipment[userId] = {
+      skin: 'default',
+      aura: null,
+      title: null
+    };
+  }
+  
+  if (username && userRank && userRank.username === '匿名修士') {
+    userRank.username = username;
+  }
+  
+  data.rankings.sort((a, b) => b.merits - a.merits);
+  
+  saveData();
+  
+  res.json({
+    success: true,
+    message: '兑换成功',
+    item: inventoryItem,
+    userMerits: userRank.merits,
+    inventory: userInventory,
+    equipment: data.userEquipment[userId]
+  });
+});
+
+app.post('/api/user/equipment/equip', (req, res) => {
+  const { userId, itemId } = req.body;
+  
+  if (!userId || !itemId) {
+    return res.json({
+      success: false,
+      message: '缺少必要参数'
+    });
+  }
+  
+  const inventory = data.userInventory[userId] || [];
+  const inventoryItem = inventory.find(item => item.itemId === itemId);
+  
+  if (!inventoryItem) {
+    return res.json({
+      success: false,
+      message: '未拥有该物品'
+    });
+  }
+  
+  if (!data.userEquipment[userId]) {
+    data.userEquipment[userId] = {
+      skin: 'default',
+      aura: null,
+      title: null
+    };
+  }
+  
+  const equipment = data.userEquipment[userId];
+  
+  switch (inventoryItem.type) {
+    case 'skin':
+      equipment.skin = inventoryItem.value;
+      data.userSkins[userId] = inventoryItem.value;
+      break;
+    case 'aura':
+      equipment.aura = inventoryItem.value;
+      break;
+    case 'title':
+      equipment.title = inventoryItem.value;
+      break;
+    default:
+      return res.json({
+        success: false,
+        message: '未知物品类型'
+      });
+  }
+  
+  saveData();
+  
+  res.json({
+    success: true,
+    message: '装备成功',
+    equipment
+  });
+});
+
+app.post('/api/user/equipment/unequip', (req, res) => {
+  const { userId, type } = req.body;
+  
+  if (!userId || !type) {
+    return res.json({
+      success: false,
+      message: '缺少必要参数'
+    });
+  }
+  
+  if (!data.userEquipment[userId]) {
+    data.userEquipment[userId] = {
+      skin: 'default',
+      aura: null,
+      title: null
+    };
+  }
+  
+  const equipment = data.userEquipment[userId];
+  
+  switch (type) {
+    case 'skin':
+      equipment.skin = 'default';
+      data.userSkins[userId] = 'default';
+      break;
+    case 'aura':
+      equipment.aura = null;
+      break;
+    case 'title':
+      equipment.title = null;
+      break;
+    default:
+      return res.json({
+        success: false,
+        message: '未知装备类型'
+      });
+  }
+  
+  saveData();
+  
+  res.json({
+    success: true,
+    message: '卸下成功',
+    equipment
+  });
+});
+
+app.get('/api/user/equipment', (req, res) => {
+  const { userId } = req.query;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  let equipment = data.userEquipment[userId];
+  
+  if (!equipment) {
+    equipment = {
+      skin: data.userSkins[userId] || 'default',
+      aura: null,
+      title: null
+    };
+  }
+  
+  res.json({
+    success: true,
+    equipment
   });
 });
 

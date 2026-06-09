@@ -178,6 +178,36 @@
           <span class="checkin-btn-text">每日签到</span>
         </button>
       </div>
+      <div class="shop-entry-box">
+        <button class="shop-entry-btn" id="shopEntryBtn">
+          <span class="shop-entry-icon">🛒</span>
+          <span class="shop-entry-text">功德商城</span>
+        </button>
+        <button class="inventory-entry-btn" id="inventoryEntryBtn">
+          <span class="inventory-entry-icon">🎒</span>
+          <span class="inventory-entry-text">我的背包</span>
+        </button>
+      </div>
+      <div class="equipment-display-box" id="equipmentDisplayBox">
+        <h3 class="equipment-title">
+          <span class="equipment-icon">⚔️</span>
+          当前装备
+        </h3>
+        <div class="equipment-list">
+          <div class="equipment-item">
+            <span class="equipment-label">皮肤</span>
+            <span class="equipment-value" id="currentSkinDisplay">棕色木鱼</span>
+          </div>
+          <div class="equipment-item">
+            <span class="equipment-label">光环</span>
+            <span class="equipment-value" id="currentAuraDisplay">无</span>
+          </div>
+          <div class="equipment-item">
+            <span class="equipment-label">称号</span>
+            <span class="equipment-value" id="currentTitleDisplay">无</span>
+          </div>
+        </div>
+      </div>
       <div class="combo-box">
         <div class="combo-label">连击</div>
         <div class="combo-value" id="comboValue">0</div>
@@ -251,6 +281,83 @@
         已连续签到 <span id="rewardStreak">0</span> 天
       </div>
       <button class="reward-popup-close" id="rewardPopupClose">收下</button>
+    </div>
+  </div>
+
+  <div class="shop-modal" id="shopModal">
+    <div class="shop-modal-content">
+      <div class="shop-modal-header">
+        <h2 class="shop-modal-title">
+          <span class="shop-title-icon">🛒</span>
+          功德商城
+        </h2>
+        <div class="shop-user-merits">
+          <span class="shop-merits-label">我的功德:</span>
+          <span class="shop-merits-value" id="shopUserMerits">0</span>
+        </div>
+        <button class="shop-close-btn" id="shopCloseBtn">&times;</button>
+      </div>
+      <div class="shop-modal-body">
+        <div class="shop-categories">
+          <button class="shop-category-btn active" data-category="all">全部</button>
+          <button class="shop-category-btn" data-category="皮肤">皮肤</button>
+          <button class="shop-category-btn" data-category="特效">特效</button>
+          <button class="shop-category-btn" data-category="称号">称号</button>
+        </div>
+        <div class="shop-items-grid" id="shopItemsGrid">
+          <div class="shop-loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="inventory-modal" id="inventoryModal">
+    <div class="inventory-modal-content">
+      <div class="inventory-modal-header">
+        <h2 class="inventory-modal-title">
+          <span class="inventory-title-icon">🎒</span>
+          我的背包
+        </h2>
+        <button class="inventory-close-btn" id="inventoryCloseBtn">&times;</button>
+      </div>
+      <div class="inventory-modal-body">
+        <div class="inventory-tabs">
+          <button class="inventory-tab-btn active" data-type="all">全部</button>
+          <button class="inventory-tab-btn" data-type="skin">皮肤</button>
+          <button class="inventory-tab-btn" data-type="aura">特效</button>
+          <button class="inventory-tab-btn" data-type="title">称号</button>
+        </div>
+        <div class="inventory-items-grid" id="inventoryItemsGrid">
+          <div class="inventory-empty">背包空空如也，快去商城兑换吧！</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="exchange-confirm-modal" id="exchangeConfirmModal">
+    <div class="exchange-confirm-content">
+      <div class="exchange-confirm-icon" id="exchangeConfirmIcon">🎁</div>
+      <div class="exchange-confirm-title">确认兑换</div>
+      <div class="exchange-confirm-item-name" id="exchangeConfirmItemName">物品名称</div>
+      <div class="exchange-confirm-item-desc" id="exchangeConfirmItemDesc">物品描述</div>
+      <div class="exchange-confirm-price">
+        <span>消耗: </span>
+        <span class="exchange-price-value" id="exchangeConfirmPrice">0</span>
+        <span> 功德</span>
+      </div>
+      <div class="exchange-confirm-buttons">
+        <button class="exchange-cancel-btn" id="exchangeCancelBtn">取消</button>
+        <button class="exchange-confirm-btn" id="exchangeConfirmBtn">确认兑换</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="exchange-success-popup" id="exchangeSuccessPopup">
+    <div class="exchange-success-content">
+      <div class="exchange-success-icon">🎉</div>
+      <div class="exchange-success-title">兑换成功</div>
+      <div class="exchange-success-item-name" id="exchangeSuccessItemName">物品名称</div>
+      <button class="exchange-success-close" id="exchangeSuccessClose">太棒了</button>
     </div>
   </div>
 
