@@ -15,7 +15,8 @@ let data = {
   todayMerits: 0,
   lastResetDate: new Date().toDateString(),
   rankings: [],
-  userCheckins: {}
+  userCheckins: {},
+  userSkins: {}
 };
 
 function loadData() {
@@ -42,6 +43,9 @@ function loadData() {
   }
   if (!data.rankings) {
     data.rankings = [];
+  }
+  if (!data.userSkins) {
+    data.userSkins = {};
   }
 }
 
@@ -324,6 +328,58 @@ app.get('/api/sutras', (req, res) => {
     success: true,
     total: sutras.length,
     sutras
+  });
+});
+
+const VALID_SKINS = ['default', 'gold', 'jade', 'cyber'];
+
+app.get('/api/user/skin', (req, res) => {
+  const { userId } = req.query;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  const userSkin = data.userSkins[userId] || 'default';
+  
+  res.json({
+    success: true,
+    skin: userSkin
+  });
+});
+
+app.post('/api/user/skin', (req, res) => {
+  const { userId, username, skin } = req.body;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  if (!skin || !VALID_SKINS.includes(skin)) {
+    return res.json({
+      success: false,
+      message: '无效的皮肤ID'
+    });
+  }
+  
+  data.userSkins[userId] = skin;
+  
+  let userRank = data.rankings.find(r => r.userId === userId);
+  if (userRank && username && userRank.username === '匿名修士') {
+    userRank.username = username;
+  }
+  
+  saveData();
+  
+  res.json({
+    success: true,
+    skin: skin
   });
 });
 

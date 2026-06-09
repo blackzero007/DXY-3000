@@ -52,9 +52,9 @@
           <svg viewBox="0 0 200 200" class="muyu-icon">
             <defs>
               <radialGradient id="muyuGradient" cx="50%" cy="40%" r="60%">
-                <stop offset="0%" style="stop-color:#8B4513;stop-opacity:1" />
-                <stop offset="50%" style="stop-color:#654321;stop-opacity:1" />
-                <stop offset="100%" style="stop-color:#3d2817;stop-opacity:1" />
+                <stop offset="0%" stop-color="var(--muyu-body-light)" />
+                <stop offset="50%" stop-color="var(--muyu-body-mid)" />
+                <stop offset="100%" stop-color="var(--muyu-body-dark)" />
               </radialGradient>
               <filter id="neonGlow">
                 <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
@@ -64,16 +64,16 @@
                 </feMerge>
               </filter>
             </defs>
-            <ellipse cx="100" cy="110" rx="80" ry="60" fill="url(#muyuGradient)" stroke="#ff00ff" stroke-width="2" filter="url(#neonGlow)"/>
-            <ellipse cx="100" cy="105" rx="65" ry="48" fill="#2a1810" stroke="#00ffff" stroke-width="1"/>
-            <path d="M 60 100 Q 100 80 140 100 Q 100 120 60 100" fill="#ff00ff" opacity="0.6" filter="url(#neonGlow)"/>
-            <ellipse cx="75" cy="95" rx="8" ry="5" fill="#00ffff" opacity="0.8"/>
-            <ellipse cx="125" cy="95" rx="8" ry="5" fill="#00ffff" opacity="0.8"/>
+            <ellipse cx="100" cy="110" rx="80" ry="60" fill="url(#muyuGradient)" stroke="var(--muyu-stroke)" stroke-width="2" filter="url(#neonGlow)"/>
+            <ellipse cx="100" cy="105" rx="65" ry="48" fill="var(--muyu-inner)" stroke="var(--muyu-secondary)" stroke-width="1"/>
+            <path d="M 60 100 Q 100 80 140 100 Q 100 120 60 100" fill="var(--muyu-primary)" opacity="0.6" filter="url(#neonGlow)"/>
+            <ellipse cx="75" cy="95" rx="8" ry="5" fill="var(--muyu-eye-color)" opacity="0.8"/>
+            <ellipse cx="125" cy="95" rx="8" ry="5" fill="var(--muyu-eye-color)" opacity="0.8"/>
             <circle cx="75" cy="95" r="3" fill="#fff"/>
             <circle cx="125" cy="95" r="3" fill="#fff"/>
-            <path d="M 85 115 Q 100 125 115 115" stroke="#ff00ff" stroke-width="2" fill="none" filter="url(#neonGlow)"/>
-            <rect x="85" y="55" width="30" height="15" rx="3" fill="#654321" stroke="#00ffff" stroke-width="1"/>
-            <ellipse cx="100" cy="50" rx="20" ry="8" fill="#8B4513" stroke="#ff00ff" stroke-width="1"/>
+            <path d="M 85 115 Q 100 125 115 115" stroke="var(--muyu-primary)" stroke-width="2" fill="none" filter="url(#neonGlow)"/>
+            <rect x="85" y="55" width="30" height="15" rx="3" fill="var(--muyu-body-mid)" stroke="var(--muyu-secondary)" stroke-width="1"/>
+            <ellipse cx="100" cy="50" rx="20" ry="8" fill="var(--muyu-body-light)" stroke="var(--muyu-primary)" stroke-width="1"/>
           </svg>
         </div>
         <div class="stick-container" id="stickContainer">
@@ -113,6 +113,59 @@
           <li>连续敲击可积累连击加成</li>
           <li>赛博修行，电子功德</li>
         </ul>
+      </div>
+      <div class="skin-selector-box">
+        <h3 class="skin-selector-title">
+          <span class="skin-selector-icon">🎨</span>
+          木鱼皮肤
+        </h3>
+        <div class="skin-list" id="skinList">
+          <div class="skin-item active" data-skin="default">
+            <div class="skin-preview skin-preview-default">
+              <svg viewBox="0 0 100 100">
+                <ellipse cx="50" cy="55" rx="40" ry="30" fill="#8B4513" stroke="#ff00ff" stroke-width="1.5"/>
+                <ellipse cx="50" cy="52" rx="32" ry="24" fill="#2a1810" stroke="#00ffff" stroke-width="0.5"/>
+                <ellipse cx="38" cy="48" rx="4" ry="2.5" fill="#00ffff" opacity="0.8"/>
+                <ellipse cx="62" cy="48" rx="4" ry="2.5" fill="#00ffff" opacity="0.8"/>
+              </svg>
+            </div>
+            <div class="skin-name">棕色木鱼</div>
+          </div>
+          <div class="skin-item" data-skin="gold">
+            <div class="skin-preview skin-preview-gold">
+              <svg viewBox="0 0 100 100">
+                <ellipse cx="50" cy="55" rx="40" ry="30" fill="#ffd700" stroke="#ff8c00" stroke-width="1.5"/>
+                <ellipse cx="50" cy="52" rx="32" ry="24" fill="#8b6914" stroke="#ff4500" stroke-width="0.5"/>
+                <ellipse cx="38" cy="48" rx="4" ry="2.5" fill="#ff4500" opacity="0.8"/>
+                <ellipse cx="62" cy="48" rx="4" ry="2.5" fill="#ff4500" opacity="0.8"/>
+              </svg>
+            </div>
+            <div class="skin-name">金色木鱼</div>
+          </div>
+          <div class="skin-item" data-skin="jade">
+            <div class="skin-preview skin-preview-jade">
+              <svg viewBox="0 0 100 100">
+                <ellipse cx="50" cy="55" rx="40" ry="30" fill="#90ee90" stroke="#00ff88" stroke-width="1.5"/>
+                <ellipse cx="50" cy="52" rx="32" ry="24" fill="#1a4d2e" stroke="#00ced1" stroke-width="0.5"/>
+                <ellipse cx="38" cy="48" rx="4" ry="2.5" fill="#00ced1" opacity="0.8"/>
+                <ellipse cx="62" cy="48" rx="4" ry="2.5" fill="#00ced1" opacity="0.8"/>
+              </svg>
+            </div>
+            <div class="skin-name">玉石木鱼</div>
+          </div>
+          <div class="skin-item" data-skin="cyber">
+            <div class="skin-preview skin-preview-cyber">
+              <svg viewBox="0 0 100 100">
+                <ellipse cx="50" cy="55" rx="40" ry="30" fill="#1a1a3e" stroke="#00ffff" stroke-width="1.5"/>
+                <ellipse cx="50" cy="52" rx="32" ry="24" fill="#000010" stroke="#ff00ff" stroke-width="0.5"/>
+                <ellipse cx="38" cy="48" rx="4" ry="2.5" fill="#ff00ff" opacity="0.8"/>
+                <ellipse cx="62" cy="48" rx="4" ry="2.5" fill="#ff00ff" opacity="0.8"/>
+                <path d="M 30 50 L 40 50 M 60 50 L 70 50" stroke="#00ff00" stroke-width="1" opacity="0.6"/>
+              </svg>
+            </div>
+            <div class="skin-name">赛博电子</div>
+          </div>
+        </div>
       </div>
       <div class="checkin-entry-box">
         <div class="checkin-streak-info">

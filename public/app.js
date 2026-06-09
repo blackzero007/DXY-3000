@@ -14,6 +14,27 @@ class CyberMuyu {
     this.checkinCalendar = null;
     this.checkinMap = {};
     
+    this.currentSkin = localStorage.getItem('cyberMuyuSkin') || 'default';
+    
+    this.skins = {
+      default: {
+        name: '棕色木鱼',
+        description: '经典传统木鱼'
+      },
+      gold: {
+        name: '金色木鱼',
+        description: '尊贵黄金质感'
+      },
+      jade: {
+        name: '玉石木鱼',
+        description: '翡翠玉石材质'
+      },
+      cyber: {
+        name: '赛博电子',
+        description: '未来科技风格'
+      }
+    };
+    
     this.init();
   }
 
@@ -21,12 +42,14 @@ class CyberMuyu {
     this.ensureUserId();
     this.cacheElements();
     this.bindEvents();
+    this.initSkin();
     this.loadStats();
     this.loadRanking();
     this.startStatsPolling();
     this.updateUsernameDisplay();
     this.loadCheckinStatus();
     this.loadSutras();
+    this.loadUserSkin();
   }
 
   ensureUserId() {
@@ -71,6 +94,9 @@ class CyberMuyu {
     this.currentSutraIndex = -1;
     this.isSutraAnimating = false;
     this.pendingSutraRotations = 0;
+    
+    this.skinListEl = document.getElementById('skinList');
+    this.skinItems = [];
   }
 
   bindEvents() {
@@ -79,6 +105,16 @@ class CyberMuyu {
     this.usernameInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') this.saveUsername();
     });
+    
+    if (this.skinListEl) {
+      this.skinItems = this.skinListEl.querySelectorAll('.skin-item');
+      this.skinItems.forEach(item => {
+        item.addEventListener('click', () => {
+          const skinId = item.dataset.skin;
+          this.changeSkin(skinId);
+        });
+      });
+    }
     
     this.checkinBtn.addEventListener('click', () => this.openCheckinModal());
     this.checkinCloseBtn.addEventListener('click', () => this.closeCheckinModal());
@@ -612,6 +648,81 @@ class CyberMuyu {
     const sutra = this.sutraList[this.currentSutraIndex];
     this.sutraTextEl.textContent = sutra.text;
     this.sutraSourceEl.textContent = `—— ${sutra.source}`;
+  }
+
+  initSkin() {
+    this.applySkin(this.currentSkin);
+    this.updateSkinUI();
+  }
+
+  applySkin(skinId) {
+    if (!this.skins[skinId]) {
+      skinId = 'default';
+    }
+    this.currentSkin = skinId;
+    document.body.setAttribute('data-skin', skinId);
+  }
+
+  updateSkinUI() {
+    if (!this.skinItems || this.skinItems.length === 0) return;
+    
+    this.skinItems.forEach(item => {
+      const skinId = item.dataset.skin;
+      if (skinId === this.currentSkin) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
+  }
+
+  changeSkin(skinId) {
+    if (!this.skins[skinId] || skinId === this.currentSkin) {
+      return;
+    }
+    
+    this.applySkin(skinId);
+    this.updateSkinUI();
+    localStorage.setItem('cyberMuyuSkin', skinId);
+    this.saveUserSkin(skinId);
+  }
+
+  async loadUserSkin() {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch(`/api/user/skin?userId=${encodeURIComponent(this.userId)}`);
+      const data = await response.json();
+      
+      if (data.success && data.skin && this.skins[data.skin]) {
+        this.currentSkin = data.skin;
+        localStorage.setItem('cyberMuyuSkin', data.skin);
+        this.applySkin(data.skin);
+        this.updateSkinUI();
+      }
+    } catch (e) {
+      console.error('加载用户皮肤失败:', e);
+    }
+  }
+
+  async saveUserSkin(skinId) {
+    if (!this.userId) return;
+    
+    try {
+      await fetch('/api/user/skin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: this.userId,
+          username: this.username,
+          skin: skinId
+        })
+      });
+    } catch (e) {
+      console.error('保存用户皮肤失败:', e);
+    }
   }
 }
 
