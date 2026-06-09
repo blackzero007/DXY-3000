@@ -26,6 +26,7 @@ class CyberMuyu {
     this.startStatsPolling();
     this.updateUsernameDisplay();
     this.loadCheckinStatus();
+    this.loadSutras();
   }
 
   ensureUserId() {
@@ -62,6 +63,13 @@ class CyberMuyu {
     this.rewardPopupBonus = document.getElementById('rewardPopupBonus');
     this.rewardStreakEl = document.getElementById('rewardStreak');
     this.rewardPopupClose = document.getElementById('rewardPopupClose');
+    
+    this.sutraDisplayEl = document.getElementById('sutraDisplay');
+    this.sutraTextEl = document.getElementById('sutraText');
+    this.sutraSourceEl = document.getElementById('sutraSource');
+    this.sutraList = [];
+    this.currentSutraIndex = -1;
+    this.isSutraAnimating = false;
   }
 
   bindEvents() {
@@ -183,6 +191,7 @@ class CyberMuyu {
     this.playKnockSound();
     this.playHitAnimation();
     this.showFloatText();
+    this.rotateSutra();
     
     this.userMerits++;
     this.updateUserMerits();
@@ -539,6 +548,60 @@ class CyberMuyu {
 
   closeRewardPopup() {
     this.checkinRewardPopup.classList.remove('active');
+  }
+
+  async loadSutras() {
+    try {
+      const response = await fetch('/api/sutras');
+      const data = await response.json();
+      if (data.success && data.sutras && data.sutras.length > 0) {
+        this.sutraList = data.sutras;
+        this.shuffleSutras();
+        this.showNextSutra();
+      }
+    } catch (e) {
+      console.error('加载经文失败:', e);
+    }
+  }
+
+  shuffleSutras() {
+    for (let i = this.sutraList.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [this.sutraList[i], this.sutraList[j]] = [this.sutraList[j], this.sutraList[i]];
+    }
+  }
+
+  rotateSutra() {
+    if (this.sutraList.length === 0 || this.isSutraAnimating) return;
+    
+    this.isSutraAnimating = true;
+    
+    this.sutraDisplayEl.classList.remove('sutra-fade-in');
+    this.sutraDisplayEl.classList.add('sutra-fade-out');
+    
+    setTimeout(() => {
+      this.showNextSutra();
+      this.sutraDisplayEl.classList.remove('sutra-fade-out');
+      this.sutraDisplayEl.classList.add('sutra-fade-in');
+      
+      setTimeout(() => {
+        this.isSutraAnimating = false;
+      }, 300);
+    }, 300);
+  }
+
+  showNextSutra() {
+    if (this.sutraList.length === 0) return;
+    
+    this.currentSutraIndex = (this.currentSutraIndex + 1) % this.sutraList.length;
+    
+    if (this.currentSutraIndex === 0 && this.sutraList.length > 1) {
+      this.shuffleSutras();
+    }
+    
+    const sutra = this.sutraList[this.currentSutraIndex];
+    this.sutraTextEl.textContent = sutra.text;
+    this.sutraSourceEl.textContent = `—— ${sutra.source}`;
   }
 }
 

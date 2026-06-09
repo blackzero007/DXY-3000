@@ -6,6 +6,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const DATA_FILE = path.join(__dirname, 'data.json');
+const SUTRAS_FILE = path.join(__dirname, 'sutras.json');
+
+let sutras = [];
 
 let data = {
   totalMerits: 0,
@@ -62,6 +65,24 @@ function checkDailyReset() {
 
 function generateUserId() {
   return 'user_' + Math.random().toString(36).substr(2, 9);
+}
+
+function loadSutras() {
+  try {
+    if (fs.existsSync(SUTRAS_FILE)) {
+      const raw = fs.readFileSync(SUTRAS_FILE, 'utf8');
+      const sutraData = JSON.parse(raw);
+      sutras = sutraData.sutras || [];
+    }
+  } catch (e) {
+    console.error('加载经文数据失败:', e);
+  }
+}
+
+function getRandomSutra() {
+  if (sutras.length === 0) return null;
+  const idx = Math.floor(Math.random() * sutras.length);
+  return sutras[idx];
 }
 
 app.use(express.json());
@@ -283,8 +304,32 @@ app.post('/api/checkin', (req, res) => {
   });
 });
 
+app.get('/api/sutras/random', (req, res) => {
+  const sutra = getRandomSutra();
+  if (sutra) {
+    res.json({
+      success: true,
+      sutra
+    });
+  } else {
+    res.json({
+      success: false,
+      message: '暂无经文数据'
+    });
+  }
+});
+
+app.get('/api/sutras', (req, res) => {
+  res.json({
+    success: true,
+    total: sutras.length,
+    sutras
+  });
+});
+
 loadData();
 checkDailyReset();
+loadSutras();
 
 app.listen(PORT, () => {
   console.log(`赛博木鱼服务器运行在 http://localhost:${PORT}`);
