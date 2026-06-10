@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>修行仪表盘 · 赛博木鱼</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cyber-pink: #ff00ff;
+      --cyber-cyan: #00ffff;
+      --cyber-purple: #9d00ff;
+      --cyber-yellow: #ffff00;
+      --dark-bg: #0a0a0f;
+      --dark-card: rgba(20, 20, 30, 0.8);
+    }
+
+    body {
+      font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      background: var(--dark-bg);
+      color: #fff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background-image:
+        linear-gradient(rgba(255,0,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,255,0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none; z-index: 0;
+    }
+
+    .bg-glow {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(255,0,255,0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(0,255,255,0.1) 0%, transparent 50%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .dashboard-header {
+      position: relative; z-index: 10;
+      padding: 20px 30px;
+      background: linear-gradient(180deg, rgba(139,0,0,0.3) 0%, transparent 100%);
+      border-bottom: 2px solid var(--cyber-pink);
+      box-shadow: 0 0 20px rgba(255,0,255,0.3);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .dashboard-title {
+      font-size: 1.8rem; font-weight: bold;
+      background: linear-gradient(135deg, var(--cyber-pink), var(--cyber-cyan), var(--cyber-purple));
+      background-size: 200% 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientShift 3s ease infinite;
+      letter-spacing: 4px;
+    }
+
+    .dashboard-subtitle {
+      color: var(--cyber-cyan); font-size: 0.8rem; letter-spacing: 2px; margin-top: 4px;
+      text-shadow: 0 0 8px rgba(0,255,255,0.5);
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .back-btn {
+      padding: 10px 20px;
+      background: linear-gradient(135deg, var(--cyber-pink), var(--cyber-purple));
+      border: none; border-radius: 10px; color: #fff;
+      font-size: 0.9rem; cursor: pointer; transition: all 0.3s ease;
+      text-shadow: 0 0 5px rgba(0,0,0,0.5);
+      box-shadow: 0 0 15px rgba(255,0,255,0.3);
+      text-decoration: none; display: flex; align-items: center; gap: 6px;
+    }
+
+    .back-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(255,0,255,0.5);
+    }
+
+    .dashboard-body {
+      position: relative; z-index: 5;
+      max-width: 1200px; margin: 0 auto; padding: 30px 20px;
+    }
+
+    .stats-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 15px; margin-bottom: 30px;
+    }
+
+    .overview-card {
+      background: var(--dark-card);
+      border: 1px solid var(--cyber-purple);
+      border-radius: 15px; padding: 20px; text-align: center;
+      box-shadow: 0 0 15px rgba(157,0,255,0.15);
+      transition: all 0.3s ease;
+    }
+
+    .overview-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(157,0,255,0.25);
+    }
+
+    .overview-card .card-icon { font-size: 1.8rem; margin-bottom: 8px; }
+
+    .overview-card .card-value {
+      font-size: 2rem; font-weight: bold; font-family: 'Courier New', monospace;
+      color: var(--cyber-yellow);
+      text-shadow: 0 0 15px rgba(255,215,0,0.5);
+    }
+
+    .overview-card .card-label {
+      font-size: 0.85rem; color: var(--cyber-cyan); margin-top: 5px;
+      text-shadow: 0 0 5px rgba(0,255,255,0.4);
+    }
+
+    .chart-section {
+      background: var(--dark-card);
+      border: 1px solid var(--cyber-purple);
+      border-radius: 15px; padding: 20px; margin-bottom: 25px;
+      box-shadow: 0 0 20px rgba(157,0,255,0.15);
+    }
+
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+    }
+
+    .chart-title {
+      font-size: 1.1rem; color: var(--cyber-pink);
+      text-shadow: 0 0 8px rgba(255,0,255,0.4);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .chart-toggle {
+      display: flex; gap: 5px;
+    }
+
+    .toggle-btn {
+      padding: 6px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,0,255,0.3);
+      border-radius: 20px; color: #ccc; font-size: 0.8rem;
+      cursor: pointer; transition: all 0.3s ease;
+    }
+
+    .toggle-btn.active {
+      background: linear-gradient(135deg, var(--cyber-pink), var(--cyber-purple));
+      border-color: var(--cyber-pink); color: #fff;
+      box-shadow: 0 0 10px rgba(255,0,255,0.4);
+    }
+
+    .toggle-btn:hover:not(.active) {
+      background: rgba(255,0,255,0.1);
+      border-color: var(--cyber-pink);
+    }
+
+    .chart-canvas-wrapper {
+      width: 100%; position: relative;
+    }
+
+    .chart-canvas-wrapper canvas {
+      width: 100%; display: block;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+    }
+
+    .combo-record {
+      text-align: center; padding: 30px 20px;
+      background: var(--dark-card);
+      border: 1px solid var(--cyber-yellow);
+      border-radius: 15px; margin-bottom: 25px;
+      box-shadow: 0 0 25px rgba(255,215,0,0.2);
+    }
+
+    .combo-record .combo-icon { font-size: 3rem; margin-bottom: 10px; }
+
+    .combo-record .combo-value {
+      font-size: 4rem; font-weight: bold; font-family: 'Courier New', monospace;
+      background: linear-gradient(135deg, var(--cyber-yellow), #ff8c00);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      animation: comboGlowAnim 2s ease-in-out infinite;
+    }
+
+    @keyframes comboGlowAnim {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.3); }
+    }
+
+    .combo-record .combo-label {
+      font-size: 1rem; color: var(--cyber-cyan); margin-top: 10px;
+      text-shadow: 0 0 8px rgba(0,255,255,0.5);
+    }
+
+    .pie-legend {
+      display: flex; justify-content: center; gap: 20px; margin-top: 15px; flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #ccc;
+    }
+
+    .legend-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+    }
+
+    .dashboard-footer {
+      position: relative; z-index: 5;
+      text-align: center; padding: 20px; color: #666;
+      font-size: 0.85rem; border-top: 1px solid rgba(255,0,255,0.2); margin-top: 20px;
+    }
+
+    .loading-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(10,10,15,0.9); display: flex;
+      align-items: center; justify-content: center; z-index: 100;
+    }
+
+    .loading-text {
+      font-size: 1.2rem; color: var(--cyber-cyan);
+      text-shadow: 0 0 15px rgba(0,255,255,0.6);
+      animation: loadingPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes loadingPulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-header { padding: 15px 20px; }
+      .dashboard-title { font-size: 1.3rem; }
+      .two-col { grid-template-columns: 1fr; }
+      .stats-overview { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 480px) {
+      .stats-overview { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-text">正在加载修行数据...</div>
+  </div>
+
+  <header class="dashboard-header">
+    <div>
+      <div class="dashboard-title">📊 修行仪表盘</div>
+      <div class="dashboard-subtitle">PRACTICE DASHBOARD · 详细修行数据</div>
+    </div>
+    <a href="/" class="back-btn">🏠 返回主页</a>
+  </header>
+
+  <main class="dashboard-body">
+    <section class="stats-overview" id="statsOverview">
+      <div class="overview-card">
+        <div class="card-icon">🪵</div>
+        <div class="card-value" id="totalKnocks">0</div>
+        <div class="card-label">总敲击次数</div>
+      </div>
+      <div class="overview-card">
+        <div class="card-icon">✨</div>
+        <div class="card-value" id="totalMerits">0</div>
+        <div class="card-label">累计功德</div>
+      </div>
+      <div class="overview-card">
+        <div class="card-icon">🏆</div>
+        <div class="card-value" id="currentRank">-</div>
+        <div class="card-label">当前排名</div>
+      </div>
+      <div class="overview-card">
+        <div class="card-icon">📅</div>
+        <div class="card-value" id="checkinDays">0</div>
+        <div class="card-label">签到天数</div>
+      </div>
+      <div class="overview-card">
+        <div class="card-icon">🔥</div>
+        <div class="card-value" id="streakDays">0</div>
+        <div class="card-label">连续签到</div>
+      </div>
+      <div class="overview-card">
+        <div class="card-icon">👥</div>
+        <div class="card-value" id="totalUsers">0</div>
+        <div class="card-label">全球修士</div>
+      </div>
+    </section>
+
+    <section class="combo-record">
+      <div class="combo-icon">⚡</div>
+      <div class="combo-value" id="maxCombo">0</div>
+      <div class="combo-label">连击最高纪录</div>
+    </section>
+
+    <section class="chart-section">
+      <div class="chart-header">
+        <div class="chart-title">📈 敲击趋势图</div>
+        <div class="chart-toggle">
+          <button class="toggle-btn active" data-range="7" onclick="switchKnockRange(7)">7天</button>
+          <button class="toggle-btn" data-range="30" onclick="switchKnockRange(30)">30天</button>
+        </div>
+      </div>
+      <div class="chart-canvas-wrapper">
+        <canvas id="knockTrendCanvas" height="300"></canvas>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="chart-section">
+        <div class="chart-header">
+          <div class="chart-title">🕐 时段分布</div>
+        </div>
+        <div class="chart-canvas-wrapper" style="display:flex;justify-content:center;">
+          <canvas id="timeDistCanvas" width="350" height="350"></canvas>
+        </div>
+        <div class="pie-legend" id="pieLegend"></div>
+      </section>
+
+      <section class="chart-section">
+        <div class="chart-header">
+          <div class="chart-title">💎 功德增长曲线</div>
+          <div class="chart-toggle">
+            <button class="toggle-btn active" data-range="7" onclick="switchMeritRange(7)">7天</button>
+            <button class="toggle-btn" data-range="30" onclick="switchMeritRange(30)">30天</button>
+          </div>
+        </div>
+        <div class="chart-canvas-wrapper">
+          <canvas id="meritTrendCanvas" height="300"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <section class="chart-section">
+      <div class="chart-header">
+        <div class="chart-title">🌍 全球排名变化趋势</div>
+      </div>
+      <div class="chart-canvas-wrapper">
+        <canvas id="rankTrendCanvas" height="280"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dashboard-footer">
+    <p>© 2024 赛博木鱼 | 修行仪表盘 · 数据可视化</p>
+  </footer>
+
+  <script>
+    let dashboardData = null;
+    let currentKnockRange = 7;
+    let currentMeritRange = 7;
+
+    function getUserId() {
+      return localStorage.getItem('cyberMuyuUserId') || null;
+    }
+
+    async function loadDashboard() {
+      const userId = getUserId();
+      if (!userId) {
+        document.getElementById('loadingOverlay').style.display = 'none';
+        return;
+      }
+      try {
+        const response = await fetch('/api/dashboard?userId=' + encodeURIComponent(userId));
+        const result = await response.json();
+        if (result.success) {
+          dashboardData = result.dashboard;
+          renderOverview();
+          drawKnockTrend();
+          drawTimeDist();
+          drawMeritTrend();
+          drawRankTrend();
+        }
+      } catch (e) {
+        console.error('加载仪表盘数据失败:', e);
+      }
+      document.getElementById('loadingOverlay').style.display = 'none';
+    }
+
+    function renderOverview() {
+      if (!dashboardData) return;
+      document.getElementById('totalKnocks').textContent = dashboardData.totalKnocks.toLocaleString();
+      document.getElementById('totalMerits').textContent = dashboardData.totalMerits.toLocaleString();
+      document.getElementById('currentRank').textContent = dashboardData.currentRank > 0 ? '#' + dashboardData.currentRank : '-';
+      document.getElementById('checkinDays').textContent = dashboardData.checkinDays;
+      document.getElementById('streakDays').textContent = dashboardData.streak;
+      document.getElementById('totalUsers').textContent = dashboardData.totalUsers;
+      document.getElementById('maxCombo').textContent = dashboardData.maxCombo;
+    }
+
+    function switchKnockRange(range) {
+      currentKnockRange = range;
+      document.querySelectorAll('[onclick^="switchKnockRange"]').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.range) === range);
+      });
+      drawKnockTrend();
+    }
+
+    function switchMeritRange(range) {
+      currentMeritRange = range;
+      document.querySelectorAll('[onclick^="switchMeritRange"]').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.range) === range);
+      });
+      drawMeritTrend();
+    }
+
+    function drawLineChart(canvasId, data, labelKey, valueKey, lineColor, fillColorStart, fillColorEnd, opts) {
+      opts = opts || {};
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !data || data.length === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = (opts.height || 300) * dpr;
+      canvas.style.height = (opts.height || 300) + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = opts.height || 300;
+      const padLeft = 55;
+      const padRight = 20;
+      const padTop = 20;
+      const padBottom = 40;
+      const chartW = w - padLeft - padRight;
+      const chartH = h - padTop - padBottom;
+
+      const values = data.map(d => d[valueKey]);
+      const maxVal = Math.max(...values, 1);
+      const niceMax = getNiceMax(maxVal);
+      const minVal = opts.invert ? 0 : 0;
+      const range = niceMax - minVal || 1;
+
+      ctx.clearRect(0, 0, w, h);
+
+      drawGrid(ctx, padLeft, padTop, chartW, chartH, niceMax, opts.invert);
+
+      const stepX = data.length > 1 ? chartW / (data.length - 1) : chartW;
+
+      ctx.beginPath();
+      data.forEach((d, i) => {
+        const x = padLeft + i * stepX;
+        const ratio = opts.invert
+          ? (d[valueKey] - minVal) / range
+          : (d[valueKey] - minVal) / range;
+        const y = padTop + chartH - ratio * chartH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = lineColor;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.lineTo(padLeft + (data.length - 1) * stepX, padTop + chartH);
+      ctx.lineTo(padLeft, padTop + chartH);
+      ctx.closePath();
+      const gradient = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+      gradient.addColorStop(0, fillColorStart);
+      gradient.addColorStop(1, fillColorEnd);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      data.forEach((d, i) => {
+        const x = padLeft + i * stepX;
+        const ratio = (d[valueKey] - minVal) / range;
+        const y = padTop + chartH - ratio * chartH;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = lineColor;
+        ctx.shadowColor = lineColor;
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+      });
+
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      const labelStep = data.length <= 7 ? 1 : Math.ceil(data.length / 8);
+      data.forEach((d, i) => {
+        if (i % labelStep === 0 || i === data.length - 1) {
+          const x = padLeft + i * stepX;
+          const dateLabel = d[labelKey].slice(5);
+          ctx.fillText(dateLabel, x, h - 8);
+        }
+      });
+    }
+
+    function drawGrid(ctx, padLeft, padTop, chartW, chartH, maxVal, invert) {
+      const gridLines = 5;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = '11px "Courier New", monospace';
+
+      for (let i = 0; i <= gridLines; i++) {
+        const y = padTop + (chartH / gridLines) * i;
+        const val = invert ? Math.round(maxVal - (maxVal / gridLines) * i) : Math.round(maxVal - (maxVal / gridLines) * i);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + chartW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillText(formatNum(val), padLeft - 8, y);
+      }
+
+      ctx.strokeStyle = 'rgba(255,0,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, padTop);
+      ctx.lineTo(padLeft, padTop + chartH);
+      ctx.lineTo(padLeft + chartW, padTop + chartH);
+      ctx.stroke();
+    }
+
+    function getNiceMax(val) {
+      if (val <= 0) return 10;
+      const magnitude = Math.pow(10, Math.floor(Math.log10(val)));
+      const residual = val / magnitude;
+      let nice;
+      if (residual <= 1) nice = 1;
+      else if (residual <= 2) nice = 2;
+      else if (residual <= 5) nice = 5;
+      else nice = 10;
+      return nice * magnitude;
+    }
+
+    function formatNum(n) {
+      if (n >= 10000) return (n / 10000).toFixed(1) + 'w';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+      return n.toString();
+    }
+
+    function drawKnockTrend() {
+      if (!dashboardData) return;
+      const data = currentKnockRange === 7 ? dashboardData.knockTrend7 : dashboardData.knockTrend30;
+      drawLineChart('knockTrendCanvas', data, 'date', 'count',
+        '#ff00ff', 'rgba(255,0,255,0.25)', 'rgba(255,0,255,0.01)');
+    }
+
+    function drawMeritTrend() {
+      if (!dashboardData) return;
+      const data = currentMeritRange === 7 ? dashboardData.meritTrend7 : dashboardData.meritTrend30;
+      drawLineChart('meritTrendCanvas', data, 'date', 'merits',
+        '#00ffff', 'rgba(0,255,255,0.25)', 'rgba(0,255,255,0.01)');
+    }
+
+    function drawRankTrend() {
+      if (!dashboardData || !dashboardData.rankHistory) return;
+      const data = dashboardData.rankHistory;
+
+      const canvas = document.getElementById('rankTrendCanvas');
+      if (!canvas) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = 280 * dpr;
+      canvas.style.height = '280px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = 280;
+      const padLeft = 55;
+      const padRight = 20;
+      const padTop = 20;
+      const padBottom = 40;
+      const chartW = w - padLeft - padRight;
+      const chartH = h - padTop - padBottom;
+
+      const values = data.map(d => d.rank);
+      const maxRank = Math.max(...values, 1);
+      const niceMax = getNiceMax(maxRank + 2);
+
+      ctx.clearRect(0, 0, w, h);
+
+      drawGrid(ctx, padLeft, padTop, chartW, chartH, niceMax, true);
+
+      const stepX = data.length > 1 ? chartW / (data.length - 1) : chartW;
+
+      ctx.beginPath();
+      data.forEach((d, i) => {
+        const x = padLeft + i * stepX;
+        const y = padTop + (d.rank / niceMax) * chartH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.lineTo(padLeft + (data.length - 1) * stepX, padTop + chartH);
+      ctx.lineTo(padLeft, padTop + chartH);
+      ctx.closePath();
+      const gradient = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+      gradient.addColorStop(0, 'rgba(255,215,0,0.01)');
+      gradient.addColorStop(1, 'rgba(255,215,0,0.15)');
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      data.forEach((d, i) => {
+        const x = padLeft + i * stepX;
+        const y = padTop + (d.rank / niceMax) * chartH;
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffd700';
+        ctx.shadowColor = '#ffd700';
+        ctx.shadowBlur = 6;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      const labelStep = data.length <= 7 ? 1 : Math.ceil(data.length / 10);
+      data.forEach((d, i) => {
+        if (i % labelStep === 0 || i === data.length - 1) {
+          const x = padLeft + i * stepX;
+          ctx.fillText(d.date.slice(5), x, h - 8);
+        }
+      });
+    }
+
+    function drawTimeDist() {
+      if (!dashboardData) return;
+      const dist = dashboardData.hourlyDistribution;
+
+      const canvas = document.getElementById('timeDistCanvas');
+      if (!canvas) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = 350 * dpr;
+      canvas.height = 350 * dpr;
+      canvas.style.width = '350px';
+      canvas.style.height = '350px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = 350;
+      const h = 350;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = 120;
+      const innerRadius = 60;
+
+      const segments = [
+        { key: 'dawn', label: '凌晨', color: '#9d00ff', icon: '🌙', hours: '0-5时' },
+        { key: 'morning', label: '上午', color: '#ffd700', icon: '☀️', hours: '5-12时' },
+        { key: 'afternoon', label: '下午', color: '#ff8c00', icon: '🌤️', hours: '12-18时' },
+        { key: 'evening', label: '晚上', color: '#00ffff', icon: '🌑', hours: '18-24时' }
+      ];
+
+      const total = segments.reduce((s, seg) => s + (dist[seg.key] || 0), 0);
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (total === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#666';
+        ctx.font = '14px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('暂无数据', cx, cy);
+        return;
+      }
+
+      let startAngle = -Math.PI / 2;
+
+      segments.forEach((seg, idx) => {
+        const val = dist[seg.key] || 0;
+        const sliceAngle = (val / total) * Math.PI * 2;
+        const endAngle = startAngle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.arc(cx, cy, innerRadius, endAngle, startAngle, true);
+        ctx.closePath();
+
+        const midAngle = startAngle + sliceAngle / 2;
+        const gx1 = cx + Math.cos(midAngle) * innerRadius;
+        const gy1 = cy + Math.sin(midAngle) * innerRadius;
+        const gx2 = cx + Math.cos(midAngle) * radius;
+        const gy2 = cy + Math.sin(midAngle) * radius;
+        const grad = ctx.createLinearGradient(gx1, gy1, gx2, gy2);
+        grad.addColorStop(0, seg.color + '88');
+        grad.addColorStop(1, seg.color);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(10,10,15,0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.shadowColor = seg.color;
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = seg.color;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        if (sliceAngle > 0.2) {
+          const labelR = (radius + innerRadius) / 2;
+          const lx = cx + Math.cos(midAngle) * labelR;
+          const ly = cy + Math.sin(midAngle) * labelR;
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(seg.label, lx, ly - 8);
+          const pct = ((val / total) * 100).toFixed(0) + '%';
+          ctx.font = '10px "Courier New", monospace';
+          ctx.fillStyle = 'rgba(255,255,255,0.8)';
+          ctx.fillText(pct, lx, ly + 8);
+        }
+
+        startAngle = endAngle;
+      });
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 16px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(total.toLocaleString(), cx, cy - 6);
+      ctx.font = '10px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fillText('总敲击', cx, cy + 12);
+
+      const legendEl = document.getElementById('pieLegend');
+      legendEl.innerHTML = segments.map(seg => {
+        const val = dist[seg.key] || 0;
+        const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
+        return '<div class="legend-item">' +
+          '<div class="legend-dot" style="background:' + seg.color + ';box-shadow:0 0 6px ' + seg.color + '"></div>' +
+          seg.icon + ' ' + seg.label + '(' + seg.hours + ') ' + pct + '%' +
+          '</div>';
+      }).join('');
+    }
+
+    let resizeTimer;
+    window.addEventListener('resize', function() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function() {
+        drawKnockTrend();
+        drawMeritTrend();
+        drawRankTrend();
+      }, 200);
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -4202,3 +4202,35 @@ body[data-skin="cyber"] .skin-preview-cyber {
     padding: 14px 16px;
   }
 }
+
+.dashboard-entry-box {
+  margin-top: 5px;
+}
+
+.dashboard-entry-btn {
+  width: 100%;
+  padding: 12px 15px;
+  background: linear-gradient(135deg, #9d00ff, #6a00d4);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: bold;
+  box-shadow: 0 0 15px rgba(157, 0, 255, 0.3);
+  text-decoration: none;
+}
+
+.dashboard-entry-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 20px rgba(157, 0, 255, 0.5);
+}
+
+.dashboard-entry-icon {
+  font-size: 1.1rem;
+}

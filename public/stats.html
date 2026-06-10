@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>修行统计仪表盘 · 赛博木鱼</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --neon-pink: #ff2d95;
+      --neon-cyan: #00f0ff;
+      --neon-purple: #b967ff;
+      --neon-yellow: #fff200;
+      --neon-orange: #ff6b35;
+      --neon-green: #39ff14;
+      --bg-deep: #050510;
+      --bg-card: rgba(15, 15, 35, 0.85);
+      --glow-pink: rgba(255, 45, 149, 0.5);
+      --glow-cyan: rgba(0, 240, 255, 0.5);
+      --glow-purple: rgba(185, 103, 255, 0.5);
+      --glow-yellow: rgba(255, 242, 0, 0.5);
+    }
+
+    body {
+      font-family: 'Microsoft YaHei', 'PingFang SC', 'Orbitron', sans-serif;
+      background: var(--bg-deep);
+      color: #fff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background:
+        radial-gradient(ellipse at 15% 25%, rgba(255, 45, 149, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 75%, rgba(0, 240, 255, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(185, 103, 255, 0.08) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 45, 149, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+      animation: gridMove 20s linear infinite;
+    }
+
+    @keyframes gridMove {
+      0% { background-position: 0 0; }
+      100% { background-position: 40px 40px; }
+    }
+
+    .scanline {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(
+        to bottom,
+        transparent 50%,
+        rgba(0, 0, 0, 0.08) 51%
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.3;
+    }
+
+    .page-header {
+      position: relative;
+      z-index: 10;
+      padding: 25px 40px;
+      background: linear-gradient(180deg, rgba(139, 0, 50, 0.4) 0%, transparent 100%);
+      border-bottom: 1px solid rgba(255, 45, 149, 0.5);
+      box-shadow: 0 4px 30px var(--glow-pink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 0 20px var(--glow-pink), inset 0 0 15px rgba(255,255,255,0.2);
+      animation: badgePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px var(--glow-pink), inset 0 0 15px rgba(255,255,255,0.2); }
+      50% { transform: scale(1.05); box-shadow: 0 0 35px var(--glow-cyan), inset 0 0 20px rgba(255,255,255,0.3); }
+    }
+
+    .header-text h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan), var(--neon-yellow), var(--neon-purple));
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientFlow 4s ease infinite;
+      letter-spacing: 6px;
+    }
+
+    @keyframes gradientFlow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .header-text .subtitle {
+      color: var(--neon-cyan);
+      font-size: 0.75rem;
+      letter-spacing: 4px;
+      margin-top: 3px;
+      text-shadow: 0 0 10px var(--glow-cyan);
+      font-family: 'Courier New', monospace;
+    }
+
+    .nav-back {
+      padding: 10px 24px;
+      background: linear-gradient(135deg, rgba(255, 45, 149, 0.2), rgba(185, 103, 255, 0.2));
+      border: 1px solid var(--neon-pink);
+      border-radius: 25px;
+      color: #fff;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 15px rgba(255, 45, 149, 0.2);
+    }
+
+    .nav-back:hover {
+      background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+      box-shadow: 0 0 25px var(--glow-pink);
+      transform: translateY(-2px);
+    }
+
+    .dashboard-body {
+      position: relative;
+      z-index: 5;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 30px 25px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(185, 103, 255, 0.3);
+      border-radius: 16px;
+      padding: 22px 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+      animation: scanLine 3s linear infinite;
+    }
+
+    @keyframes scanLine {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+
+    .stat-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 10px 30px rgba(0, 240, 255, 0.2);
+    }
+
+    .stat-card .icon-wrap {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+    }
+
+    .stat-card:nth-child(1) .icon-wrap { background: linear-gradient(135deg, rgba(255, 45, 149, 0.2), rgba(255, 45, 149, 0.05)); box-shadow: 0 0 15px rgba(255, 45, 149, 0.3); }
+    .stat-card:nth-child(2) .icon-wrap { background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(0, 240, 255, 0.05)); box-shadow: 0 0 15px rgba(0, 240, 255, 0.3); }
+    .stat-card:nth-child(3) .icon-wrap { background: linear-gradient(135deg, rgba(255, 242, 0, 0.2), rgba(255, 242, 0, 0.05)); box-shadow: 0 0 15px rgba(255, 242, 0, 0.3); }
+    .stat-card:nth-child(4) .icon-wrap { background: linear-gradient(135deg, rgba(185, 103, 255, 0.2), rgba(185, 103, 255, 0.05)); box-shadow: 0 0 15px rgba(185, 103, 255, 0.3); }
+    .stat-card:nth-child(5) .icon-wrap { background: linear-gradient(135deg, rgba(255, 107, 53, 0.2), rgba(255, 107, 53, 0.05)); box-shadow: 0 0 15px rgba(255, 107, 53, 0.3); }
+    .stat-card:nth-child(6) .icon-wrap { background: linear-gradient(135deg, rgba(57, 255, 20, 0.2), rgba(57, 255, 20, 0.05)); box-shadow: 0 0 15px rgba(57, 255, 20, 0.3); }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: bold;
+      font-family: 'Courier New', monospace;
+      line-height: 1.1;
+    }
+
+    .stat-card:nth-child(1) .value { color: var(--neon-pink); text-shadow: 0 0 15px var(--glow-pink); }
+    .stat-card:nth-child(2) .value { color: var(--neon-cyan); text-shadow: 0 0 15px var(--glow-cyan); }
+    .stat-card:nth-child(3) .value { color: var(--neon-yellow); text-shadow: 0 0 15px var(--glow-yellow); }
+    .stat-card:nth-child(4) .value { color: var(--neon-purple); text-shadow: 0 0 15px var(--glow-purple); }
+    .stat-card:nth-child(5) .value { color: var(--neon-orange); text-shadow: 0 0 15px rgba(255, 107, 53, 0.5); }
+    .stat-card:nth-child(6) .value { color: var(--neon-green); text-shadow: 0 0 15px rgba(57, 255, 20, 0.5); }
+
+    .stat-card .label {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    .combo-feature {
+      background: linear-gradient(135deg, rgba(255, 242, 0, 0.08), rgba(255, 107, 53, 0.08));
+      border: 2px solid var(--neon-yellow);
+      border-radius: 20px;
+      padding: 40px 30px;
+      margin-bottom: 30px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(255, 242, 0, 0.2), inset 0 0 40px rgba(255, 242, 0, 0.05);
+    }
+
+    .combo-feature::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: conic-gradient(
+        from 0deg,
+        transparent,
+        rgba(255, 242, 0, 0.1),
+        transparent,
+        rgba(255, 107, 53, 0.1),
+        transparent
+      );
+      animation: rotateBg 8s linear infinite;
+    }
+
+    @keyframes rotateBg {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .combo-feature > * { position: relative; z-index: 1; }
+
+    .combo-icon {
+      font-size: 3.5rem;
+      margin-bottom: 10px;
+      display: inline-block;
+      animation: comboBounce 1.5s ease-in-out infinite;
+      filter: drop-shadow(0 0 20px var(--glow-yellow));
+    }
+
+    @keyframes comboBounce {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    .combo-number {
+      font-size: 5.5rem;
+      font-weight: 900;
+      font-family: 'Courier New', monospace;
+      background: linear-gradient(135deg, var(--neon-yellow), var(--neon-orange), #ff0000);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: comboGlow 2s ease-in-out infinite, gradientFlow 3s ease infinite;
+      line-height: 1;
+    }
+
+    @keyframes comboGlow {
+      0%, 100% { filter: drop-shadow(0 0 15px var(--glow-yellow)); }
+      50% { filter: drop-shadow(0 0 35px rgba(255, 107, 53, 0.8)); }
+    }
+
+    .combo-label-text {
+      font-size: 1.1rem;
+      color: var(--neon-yellow);
+      margin-top: 12px;
+      letter-spacing: 4px;
+      text-shadow: 0 0 10px var(--glow-yellow);
+    }
+
+    .combo-sub {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 6px;
+      letter-spacing: 2px;
+    }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin-bottom: 25px;
+    }
+
+    .chart-box {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 18px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .chart-box:hover {
+      border-color: rgba(0, 240, 255, 0.5);
+      box-shadow: 0 8px 30px rgba(0, 240, 255, 0.15);
+    }
+
+    .chart-box.wide {
+      grid-column: 1 / -1;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .chart-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chart-title .icon {
+      font-size: 1.4rem;
+      filter: drop-shadow(0 0 8px var(--glow-cyan));
+    }
+
+    .chart-title .text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+    }
+
+    .chart-title .text-en {
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.4);
+      font-family: 'Courier New', monospace;
+      letter-spacing: 1px;
+      margin-left: 6px;
+    }
+
+    .range-switcher {
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .range-btn {
+      padding: 5px 16px;
+      background: transparent;
+      border: none;
+      border-radius: 16px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .range-btn.active {
+      background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+      color: #fff;
+      box-shadow: 0 0 10px var(--glow-pink);
+    }
+
+    .range-btn:hover:not(.active) {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .chart-canvas-wrap {
+      width: 100%;
+      position: relative;
+    }
+
+    .chart-canvas-wrap canvas {
+      width: 100%;
+      display: block;
+    }
+
+    .pie-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pie-legend {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 20px;
+      margin-top: 18px;
+      width: 100%;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .legend-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .legend-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .legend-name {
+      font-size: 0.85rem;
+      color: #ddd;
+      flex: 1;
+    }
+
+    .legend-pct {
+      font-size: 0.85rem;
+      font-weight: bold;
+      font-family: 'Courier New', monospace;
+    }
+
+    .legend-count {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.5);
+      font-family: 'Courier New', monospace;
+    }
+
+    .footer-bar {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      padding: 25px;
+      margin-top: 15px;
+      border-top: 1px solid rgba(255, 45, 149, 0.2);
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+    }
+
+    .footer-bar span {
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 600;
+    }
+
+    .loading-layer {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(5, 5, 16, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      backdrop-filter: blur(8px);
+    }
+
+    .loading-inner {
+      text-align: center;
+    }
+
+    .loading-ring {
+      width: 70px;
+      height: 70px;
+      border: 3px solid rgba(0, 240, 255, 0.15);
+      border-top-color: var(--neon-cyan);
+      border-right-color: var(--neon-pink);
+      border-radius: 50%;
+      animation: spinRing 1s linear infinite;
+      margin: 0 auto 20px;
+      box-shadow: 0 0 25px var(--glow-cyan);
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-tip {
+      color: var(--neon-cyan);
+      font-size: 1rem;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px var(--glow-cyan);
+      animation: loadingPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes loadingPulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    @media (max-width: 900px) {
+      .charts-row { grid-template-columns: 1fr; }
+      .page-header { padding: 18px 20px; }
+      .header-text h1 { font-size: 1.3rem; letter-spacing: 3px; }
+      .logo-badge { width: 42px; height: 42px; font-size: 1.3rem; }
+      .combo-number { font-size: 3.8rem; }
+      .dashboard-body { padding: 20px 15px; }
+      .overview-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .stat-card { padding: 16px 12px; }
+      .stat-card .value { font-size: 1.5rem; }
+    }
+
+    @media (max-width: 480px) {
+      .pie-legend { grid-template-columns: 1fr; }
+      .combo-number { font-size: 3rem; }
+      .combo-icon { font-size: 2.5rem; }
+      .header-text h1 { font-size: 1.1rem; }
+      .nav-back { padding: 8px 16px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanline"></div>
+
+  <div class="loading-layer" id="loadingLayer">
+    <div class="loading-inner">
+      <div class="loading-ring"></div>
+      <div class="loading-tip">正在同步修行数据...</div>
+    </div>
+  </div>
+
+  <header class="page-header">
+    <div class="header-left">
+      <div class="logo-badge">📊</div>
+      <div class="header-text">
+        <h1>修行统计中心</h1>
+        <div class="subtitle">STATS DASHBOARD · CYBER MUYU ANALYTICS</div>
+      </div>
+    </div>
+    <a href="/" class="nav-back">
+      <span>←</span>
+      <span>返回禅房</span>
+    </a>
+  </header>
+
+  <main class="dashboard-body">
+    <section class="overview-grid">
+      <div class="stat-card">
+        <div class="icon-wrap">🪵</div>
+        <div class="value" id="stat-knocks">0</div>
+        <div class="label">总敲击次数</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon-wrap">💎</div>
+        <div class="value" id="stat-merits">0</div>
+        <div class="label">累计功德</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon-wrap">🏆</div>
+        <div class="value" id="stat-rank">-</div>
+        <div class="label">全球排名</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon-wrap">📅</div>
+        <div class="value" id="stat-checkin">0</div>
+        <div class="label">签到天数</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon-wrap">🔥</div>
+        <div class="value" id="stat-streak">0</div>
+        <div class="label">连续签到</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon-wrap">👥</div>
+        <div class="value" id="stat-users">0</div>
+        <div class="label">全球修士</div>
+      </div>
+    </section>
+
+    <section class="combo-feature">
+      <div class="combo-icon">⚡</div>
+      <div class="combo-number" id="combo-max">0</div>
+      <div class="combo-label-text">连击最高纪录</div>
+      <div class="combo-sub">MAXIMUM COMBO RECORD</div>
+    </section>
+
+    <div class="charts-row">
+      <section class="chart-box wide">
+        <div class="chart-header">
+          <div class="chart-title">
+            <span class="icon">📈</span>
+            <span class="text">总敲击趋势</span>
+            <span class="text-en">KNOCK TREND</span>
+          </div>
+          <div class="range-switcher" id="knock-switcher">
+            <button class="range-btn active" data-range="7">最近 7 天</button>
+            <button class="range-btn" data-range="30">最近 30 天</button>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="knock-chart" height="320"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="charts-row">
+      <section class="chart-box">
+        <div class="chart-header">
+          <div class="chart-title">
+            <span class="icon">🕐</span>
+            <span class="text">时段分布</span>
+            <span class="text-en">HOURLY DISTRIBUTION</span>
+          </div>
+        </div>
+        <div class="pie-container">
+          <div class="chart-canvas-wrap" style="max-width: 320px;">
+            <canvas id="pie-chart" width="320" height="320"></canvas>
+          </div>
+          <div class="pie-legend" id="pie-legend"></div>
+        </div>
+      </section>
+
+      <section class="chart-box">
+        <div class="chart-header">
+          <div class="chart-title">
+            <span class="icon">💎</span>
+            <span class="text">功德增长曲线</span>
+            <span class="text-en">MERIT GROWTH</span>
+          </div>
+          <div class="range-switcher" id="merit-switcher">
+            <button class="range-btn active" data-range="7">最近 7 天</button>
+            <button class="range-btn" data-range="30">最近 30 天</button>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="merit-chart" height="320"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="charts-row">
+      <section class="chart-box wide">
+        <div class="chart-header">
+          <div class="chart-title">
+            <span class="icon">🌍</span>
+            <span class="text">全球排名变化趋势</span>
+            <span class="text-en">RANKING TREND</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="rank-chart" height="280"></canvas>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-bar">
+    <span>赛博木鱼</span> · 电子修行 · 功德无量 · Cyber Muyu Analytics © 2024
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      let dataCache = null;
+      let knockRange = 7;
+      let meritRange = 7;
+
+      function getUserId() {
+        return localStorage.getItem('cyberMuyuUserId') || null;
+      }
+
+      function formatBigNumber(n) {
+        if (n >= 100000000) return (n / 100000000).toFixed(2) + '亿';
+        if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+        return n.toString();
+      }
+
+      function animateNumber(el, target) {
+        const start = parseInt(el.textContent.replace(/[^0-9]/g, '')) || 0;
+        const duration = 800;
+        const startTime = performance.now();
+        function tick(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = Math.floor(start + (target - start) * eased);
+          el.textContent = current.toLocaleString();
+          if (progress < 1) requestAnimationFrame(tick);
+          else el.textContent = target.toLocaleString();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function setupHiDPI(canvas, cssHeight) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const h = cssHeight || rect.height;
+        canvas.width = rect.width * dpr;
+        canvas.height = h * dpr;
+        canvas.style.height = h + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        return { ctx, w: rect.width, h: h };
+      }
+
+      function getNiceMax(val) {
+        if (val <= 0) return 10;
+        const mag = Math.pow(10, Math.floor(Math.log10(val)));
+        const res = val / mag;
+        let nice;
+        if (res <= 1) nice = 1;
+        else if (res <= 2) nice = 2;
+        else if (res <= 5) nice = 5;
+        else nice = 10;
+        return nice * mag;
+      }
+
+      function drawGridLines(ctx, padL, padT, padR, padB, w, h, maxVal, labelColor) {
+        const gridCount = 5;
+        const chartW = w - padL - padR;
+        const chartH = h - padT - padB;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = '11px "Courier New", monospace';
+        for (let i = 0; i <= gridCount; i++) {
+          const y = padT + (chartH / gridCount) * i;
+          const v = Math.round(maxVal - (maxVal / gridCount) * i);
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + chartW, y);
+          ctx.stroke();
+          ctx.fillStyle = labelColor || 'rgba(255,255,255,0.4)';
+          ctx.fillText(formatBigNumber(v), padL - 8, y);
+        }
+        ctx.strokeStyle = 'rgba(255,45,149,0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + chartH);
+        ctx.lineTo(padL + chartW, padT + chartH);
+        ctx.stroke();
+      }
+
+      function drawXLabels(ctx, data, labelKey, padL, padT, padR, padB, w, h) {
+        const chartW = w - padL - padR;
+        const step = data.length > 1 ? chartW / (data.length - 1) : chartW;
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.font = '11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        const labelStep = data.length <= 10 ? 1 : Math.ceil(data.length / 10);
+        data.forEach((d, i) => {
+          if (i % labelStep === 0 || i === data.length - 1) {
+            const x = padL + i * step;
+            const lbl = d[labelKey] ? d[labelKey].slice(5) : '';
+            ctx.fillText(lbl, x, h - 10);
+          }
+        });
+      }
+
+      function drawLineChart(canvasId, data, options) {
+        const opts = options || {};
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !data || data.length === 0) return;
+        const { ctx, w, h } = setupHiDPI(canvas, opts.height || 320);
+        const padL = 58, padR = 22, padT = 22, padB = 42;
+        const chartW = w - padL - padR;
+        const chartH = h - padT - padB;
+        const values = data.map(d => d[opts.valueKey || 'count']);
+        const rawMax = Math.max(...values, 1);
+        const maxVal = getNiceMax(rawMax);
+        ctx.clearRect(0, 0, w, h);
+        drawGridLines(ctx, padL, padT, padR, padB, w, h, maxVal, opts.labelColor);
+        const step = data.length > 1 ? chartW / (data.length - 1) : chartW;
+
+        ctx.beginPath();
+        data.forEach((d, i) => {
+          const x = padL + i * step;
+          const v = d[opts.valueKey || 'count'];
+          const ratio = Math.min(v / maxVal, 1);
+          const y = padT + chartH - ratio * chartH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        const lineColor = opts.lineColor || '#ff2d95';
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = lineColor;
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        const lastIdx = data.length - 1;
+        const lastX = padL + lastIdx * step;
+        const lastV = data[lastIdx][opts.valueKey || 'count'];
+        const lastY = padT + chartH - Math.min(lastV / maxVal, 1) * chartH;
+        ctx.lineTo(lastX, padT + chartH);
+        ctx.lineTo(padL, padT + chartH);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + chartH);
+        grad.addColorStop(0, opts.fillStart || 'rgba(255,45,149,0.3)');
+        grad.addColorStop(1, opts.fillEnd || 'rgba(255,45,149,0.01)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        data.forEach((d, i) => {
+          const x = padL + i * step;
+          const v = d[opts.valueKey || 'count'];
+          const ratio = Math.min(v / maxVal, 1);
+          const y = padT + chartH - ratio * chartH;
+          ctx.beginPath();
+          ctx.arc(x, y, i === lastIdx ? 6 : 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = lineColor;
+          ctx.shadowColor = lineColor;
+          ctx.shadowBlur = i === lastIdx ? 14 : 7;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.arc(x, y, i === lastIdx ? 2.5 : 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+          if (i === lastIdx && opts.showLastLabel) {
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillStyle = lineColor;
+            ctx.textAlign = 'left';
+            ctx.shadowColor = lineColor;
+            ctx.shadowBlur = 6;
+            ctx.fillText(v.toLocaleString(), x + 10, y - 4);
+            ctx.shadowBlur = 0;
+          }
+        });
+
+        drawXLabels(ctx, data, opts.labelKey || 'date', padL, padT, padR, padB, w, h);
+      }
+
+      function drawRankChart(data) {
+        const canvas = document.getElementById('rank-chart');
+        if (!canvas || !data || data.length === 0) return;
+        const { ctx, w, h } = setupHiDPI(canvas, 280);
+        const padL = 58, padR = 22, padT = 22, padB = 42;
+        const chartW = w - padL - padR;
+        const chartH = h - padT - padB;
+        const values = data.map(d => d.rank);
+        const rawMax = Math.max(...values, 1);
+        const maxVal = getNiceMax(rawMax + 2);
+        ctx.clearRect(0, 0, w, h);
+        drawGridLines(ctx, padL, padT, padR, padB, w, h, maxVal, 'rgba(255,242,0,0.45)');
+        const step = data.length > 1 ? chartW / (data.length - 1) : chartW;
+        const lineColor = '#fff200';
+
+        ctx.beginPath();
+        data.forEach((d, i) => {
+          const x = padL + i * step;
+          const ratio = Math.min(d.rank / maxVal, 1);
+          const y = padT + ratio * chartH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = lineColor;
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.lineTo(padL + (data.length - 1) * step, padT + chartH);
+        ctx.lineTo(padL, padT + chartH);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + chartH);
+        grad.addColorStop(0, 'rgba(255,242,0,0.02)');
+        grad.addColorStop(1, 'rgba(255,242,0,0.25)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        data.forEach((d, i) => {
+          const x = padL + i * step;
+          const ratio = Math.min(d.rank / maxVal, 1);
+          const y = padT + ratio * chartH;
+          ctx.beginPath();
+          ctx.arc(x, y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = lineColor;
+          ctx.shadowColor = lineColor;
+          ctx.shadowBlur = 8;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+
+        drawXLabels(ctx, data, 'date', padL, padT, padR, padB, w, h);
+      }
+
+      function drawPieChart(dist) {
+        const canvas = document.getElementById('pie-chart');
+        if (!canvas) return;
+        const dpr = window.devicePixelRatio || 1;
+        const cssSize = 320;
+        canvas.width = cssSize * dpr;
+        canvas.height = cssSize * dpr;
+        canvas.style.width = cssSize + 'px';
+        canvas.style.height = cssSize + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        const w = cssSize, h = cssSize;
+        const cx = w / 2, cy = h / 2;
+        const radius = 120;
+        const innerR = 62;
+
+        const segs = [
+          { key: 'dawn', name: '凌晨', hours: '0-5时', icon: '🌙', color: '#b967ff' },
+          { key: 'morning', name: '上午', hours: '5-12时', icon: '☀️', color: '#fff200' },
+          { key: 'afternoon', name: '下午', hours: '12-18时', icon: '🌤️', color: '#ff6b35' },
+          { key: 'evening', name: '晚上', hours: '18-24时', icon: '🌑', color: '#00f0ff' }
+        ];
+
+        const total = segs.reduce((s, seg) => s + (dist[seg.key] || 0), 0);
+        ctx.clearRect(0, 0, w, h);
+
+        if (total === 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+          ctx.fillStyle = 'rgba(255,255,255,0.04)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#666';
+          ctx.font = '14px "Microsoft YaHei"';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('暂无数据', cx, cy);
+          renderLegend(segs, dist, total);
+          return;
+        }
+
+        let startAngle = -Math.PI / 2;
+        segs.forEach((seg) => {
+          const val = dist[seg.key] || 0;
+          const slice = (val / total) * Math.PI * 2;
+          if (slice <= 0) { startAngle += slice; return; }
+          const endAngle = startAngle + slice;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, startAngle, endAngle);
+          ctx.arc(cx, cy, innerR, endAngle, startAngle, true);
+          ctx.closePath();
+          const midA = startAngle + slice / 2;
+          const gx1 = cx + Math.cos(midA) * innerR;
+          const gy1 = cy + Math.sin(midA) * innerR;
+          const gx2 = cx + Math.cos(midA) * radius;
+          const gy2 = cy + Math.sin(midA) * radius;
+          const g = ctx.createLinearGradient(gx1, gy1, gx2, gy2);
+          g.addColorStop(0, seg.color + '77');
+          g.addColorStop(1, seg.color);
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(5,5,16,0.6)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.shadowColor = seg.color;
+          ctx.shadowBlur = 10;
+          ctx.strokeStyle = seg.color;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          if (slice > 0.22) {
+            const lr = (radius + innerR) / 2;
+            const lx = cx + Math.cos(midA) * lr;
+            const ly = cy + Math.sin(midA) * lr;
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 13px "Microsoft YaHei"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(seg.name, lx, ly - 9);
+            const pct = ((val / total) * 100).toFixed(0) + '%';
+            ctx.font = '10px "Courier New", monospace';
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.fillText(pct, lx, ly + 9);
+          }
+          startAngle = endAngle;
+        });
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 22px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#fff200';
+        ctx.shadowBlur = 10;
+        ctx.fillText(total.toLocaleString(), cx, cy - 8);
+        ctx.shadowBlur = 0;
+        ctx.font = '11px "Microsoft YaHei"';
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillText('总敲击', cx, cy + 14);
+
+        renderLegend(segs, dist, total);
+      }
+
+      function renderLegend(segs, dist, total) {
+        const wrap = document.getElementById('pie-legend');
+        if (!wrap) return;
+        wrap.innerHTML = segs.map(seg => {
+          const v = dist[seg.key] || 0;
+          const pct = total > 0 ? ((v / total) * 100).toFixed(1) : '0.0';
+          return '<div class="legend-row">' +
+            '<div class="legend-color" style="background:' + seg.color + ';color:' + seg.color + '"></div>' +
+            '<span class="legend-name">' + seg.icon + ' ' + seg.name + ' <span style="opacity:0.4">(' + seg.hours + ')</span></span>' +
+            '<span class="legend-pct" style="color:' + seg.color + '">' + pct + '%</span>' +
+            '<span class="legend-count">' + v.toLocaleString() + '次</span>' +
+            '</div>';
+        }).join('');
+      }
+
+      function renderOverview(d) {
+        animateNumber(document.getElementById('stat-knocks'), d.totalKnocks || 0);
+        animateNumber(document.getElementById('stat-merits'), d.totalMerits || 0);
+        const rankEl = document.getElementById('stat-rank');
+        rankEl.textContent = d.currentRank > 0 ? '#' + d.currentRank : '-';
+        animateNumber(document.getElementById('stat-checkin'), d.checkinDays || 0);
+        animateNumber(document.getElementById('stat-streak'), d.streak || 0);
+        animateNumber(document.getElementById('stat-users'), d.totalUsers || 0);
+        animateNumber(document.getElementById('combo-max'), d.maxCombo || 0);
+      }
+
+      function drawAll() {
+        if (!dataCache) return;
+        const kData = knockRange === 7 ? dataCache.knockTrend7 : dataCache.knockTrend30;
+        drawLineChart('knock-chart', kData, {
+          valueKey: 'count',
+          labelKey: 'date',
+          lineColor: '#ff2d95',
+          fillStart: 'rgba(255,45,149,0.32)',
+          fillEnd: 'rgba(255,45,149,0.01)',
+          labelColor: 'rgba(255,45,149,0.5)',
+          showLastLabel: true,
+          height: 320
+        });
+        const mData = meritRange === 7 ? dataCache.meritTrend7 : dataCache.meritTrend30;
+        drawLineChart('merit-chart', mData, {
+          valueKey: 'merits',
+          labelKey: 'date',
+          lineColor: '#00f0ff',
+          fillStart: 'rgba(0,240,255,0.3)',
+          fillEnd: 'rgba(0,240,255,0.01)',
+          labelColor: 'rgba(0,240,255,0.5)',
+          showLastLabel: true,
+          height: 320
+        });
+        drawPieChart(dataCache.hourlyDistribution || {});
+        drawRankChart(dataCache.rankHistory || []);
+      }
+
+      function bindSwitchers() {
+        document.querySelectorAll('#knock-switcher .range-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#knock-switcher .range-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            knockRange = parseInt(btn.dataset.range);
+            drawAll();
+          });
+        });
+        document.querySelectorAll('#merit-switcher .range-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#merit-switcher .range-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            meritRange = parseInt(btn.dataset.range);
+            drawAll();
+          });
+        });
+      }
+
+      let resizeT;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeT);
+        resizeT = setTimeout(drawAll, 180);
+      });
+
+      async function loadData() {
+        const uid = getUserId();
+        if (!uid) {
+          document.getElementById('loadingLayer').style.display = 'none';
+          return;
+        }
+        try {
+          const res = await fetch('/api/dashboard?userId=' + encodeURIComponent(uid));
+          const json = await res.json();
+          if (json.success) {
+            dataCache = json.dashboard;
+            renderOverview(dataCache);
+            drawAll();
+          }
+        } catch (e) {
+          console.error('加载统计数据失败:', e);
+        }
+        document.getElementById('loadingLayer').style.display = 'none';
+      }
+
+      bindSwitchers();
+      loadData();
+    })();
+  </script>
+</body>
+</html>
