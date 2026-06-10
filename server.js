@@ -411,12 +411,36 @@ app.get('/api/ranking', (req, res) => {
   checkDailyReset();
   const top10 = data.rankings.slice(0, 10).map((r, i) => ({
     rank: i + 1,
+    userId: r.userId,
     username: r.username,
     merits: r.merits
   }));
   res.json({
     ranking: top10,
     todayTotal: data.todayMerits
+  });
+});
+
+app.get('/api/user/rank', (req, res) => {
+  checkDailyReset();
+  const { userId } = req.query;
+  if (!userId) {
+    return res.status(400).json({ error: '缺少userId' });
+  }
+  const rankIndex = data.rankings.findIndex(r => r.userId === userId);
+  if (rankIndex === -1) {
+    return res.json({
+      rank: null,
+      totalUsers: data.rankings.length,
+      merits: 0
+    });
+  }
+  const userRanking = data.rankings[rankIndex];
+  res.json({
+    rank: rankIndex + 1,
+    totalUsers: data.rankings.length,
+    merits: userRanking.merits,
+    inTop10: rankIndex < 10
   });
 });
 

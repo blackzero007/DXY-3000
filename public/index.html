@@ -226,6 +226,12 @@
           </div>
         </div>
       </div>
+      <div class="share-entry-box">
+        <button class="share-entry-btn" id="shareEntryBtn">
+          <span class="share-entry-icon">📤</span>
+          <span class="share-entry-text">功德分享</span>
+        </button>
+      </div>
       <div class="room-entry-box">
         <button class="room-entry-btn" id="roomEntryBtn">
           <span class="room-entry-icon">🏠</span>
@@ -563,6 +569,39 @@
         <span class="zen-volume-value" id="zenVolumeValue">50%</span>
       </div>
       <div class="zen-track-list" id="zenTrackList"></div>
+    </div>
+  </div>
+
+  <div class="share-modal" id="shareModal">
+    <div class="share-modal-content">
+      <div class="share-modal-header">
+        <h2 class="share-modal-title">
+          <span class="share-title-icon">📤</span>
+          功德分享海报
+        </h2>
+        <button class="share-close-btn" id="shareCloseBtn">&times;</button>
+      </div>
+      <div class="share-modal-body">
+        <div class="share-poster-container" id="sharePosterContainer">
+          <canvas id="shareCanvas" width="600" height="900"></canvas>
+        </div>
+        <div class="share-hint-text">
+          <span>📱 长按图片保存到相册</span>
+        </div>
+        <div class="share-actions">
+          <button class="share-action-btn copy-btn" id="copyImageBtn">
+            <span class="share-btn-icon">📋</span>
+            <span class="share-btn-text">复制图片</span>
+          </button>
+          <button class="share-action-btn download-btn" id="downloadImageBtn">
+            <span class="share-btn-icon">💾</span>
+            <span class="share-btn-text">保存图片</span>
+          </button>
+        </div>
+        <div class="share-copy-tip" id="shareCopyTip" style="display: none;">
+          ✓ 已复制到剪贴板
+        </div>
+      </div>
     </div>
   </div>
 
