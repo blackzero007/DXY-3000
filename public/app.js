@@ -1093,6 +1093,17 @@ class CyberMuyu {
       if (data.rank) {
         this.userRank = data.rank;
       }
+      if (this.userProfile) {
+        this.userProfile.todayMerits = data.todayMerits;
+        this.userProfile.totalMerits = data.userMerits;
+        this.userProfile.currentRank = data.rank || this.userProfile.currentRank;
+        if (this.combo > (this.userProfile.maxCombo || 0)) {
+          this.userProfile.maxCombo = this.combo;
+        }
+      }
+      if (this.profileModal && this.profileModal.classList.contains('active') && this.userProfile) {
+        this.renderProfileData(this.userProfile);
+      }
       this.updateUserMerits();
       localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
       this.updateStatsDisplay();
@@ -3792,7 +3803,7 @@ class CyberMuyu {
   async loadUserProfile() {
     if (!this.userId) return;
     try {
-      const response = await fetch(`/api/user/profile?userId=${encodeURIComponent(this.userId)}`);
+      const response = await fetch(`/api/user/profile?userId=${encodeURIComponent(this.userId)}&t=${Date.now()}`);
       const result = await response.json();
       if (result && result.success && result.profile && result.profile.userId) {
         const profile = result.profile;
@@ -3802,15 +3813,23 @@ class CyberMuyu {
           this.username = profile.username;
           localStorage.setItem('cyberMuyuUsername', profile.username);
         }
-        if (profile.totalMerits !== undefined && profile.totalMerits > this.userMerits) {
-          this.userMerits = profile.totalMerits;
-          localStorage.setItem('cyberMuyuMerits', profile.totalMerits.toString());
+        if (profile.totalMerits !== undefined) {
+          this.userMerits = Math.max(this.userMerits, profile.totalMerits);
+          localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
           this.updateUserMerits();
         }
         if (profile.currentRank) {
           this.userRank = profile.currentRank;
         }
         this.renderProfileData(profile);
+        if (this.profileModal && this.profileModal.classList.contains('active')) {
+          if (this.profileTodayMerits) this.profileTodayMerits.textContent = (profile.todayMerits !== undefined ? profile.todayMerits : 0).toLocaleString();
+          if (this.profileTotalMerits) this.profileTotalMerits.textContent = (profile.totalMerits !== undefined ? profile.totalMerits : 0).toLocaleString();
+          if (this.profileMaxCombo) this.profileMaxCombo.textContent = (profile.maxCombo || 0).toLocaleString();
+          if (this.profileCurrentRank) this.profileCurrentRank.textContent = profile.currentRank ? `#${profile.currentRank}` : '—';
+          if (this.profileDays) this.profileDays.textContent = ((profile.checkinDays || 0)).toLocaleString();
+          if (this.profileStreak) this.profileStreak.textContent = ((profile.streak || 0)).toLocaleString();
+        }
       }
     } catch (e) {
       console.error('加载用户个人信息失败:', e);
@@ -3938,10 +3957,11 @@ class CyberMuyu {
     } else {
       this.userProfileCard.classList.remove('expanded');
       if (this.userCardArrow) this.userCardArrow.style.transform = 'rotate(0deg)';
+      this.closeProfileModal();
     }
   }
 
-  openProfileModal() {
+  async openProfileModal() {
     if (!this.profileModal) return;
     this.updateUsernameDisplay();
     this.updateTitleDisplay();
@@ -3951,11 +3971,7 @@ class CyberMuyu {
       this.profileEditRow.style.display = 'none';
     }
     this.profileModal.classList.add('active');
-    if (!this.userProfile) {
-      this.loadUserProfile();
-    } else {
-      this.renderProfileData(this.userProfile);
-    }
+    await this.loadUserProfile();
   }
 
   closeProfileModal() {

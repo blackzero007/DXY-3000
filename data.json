@@ -1,8 +1,13 @@
 {
-  "totalMerits": 4449,
-  "todayMerits": 12,
+  "totalMerits": 4488,
+  "todayMerits": 51,
   "lastResetDate": "Thu Jun 11 2026",
   "rankings": [
+    {
+      "userId": "user_hh9x8caza",
+      "username": "平僧",
+      "merits": 39
+    },
     {
       "userId": "node_test_1781114610668",
       "username": "Node验证用户",
@@ -303,6 +308,14 @@
       {
         "id": "first_knock",
         "unlockedAt": "2026-06-10T13:37:45.283Z"
+      },
+      {
+        "id": "night_owl",
+        "unlockedAt": "2026-06-10T18:39:35.064Z"
+      },
+      {
+        "id": "combo_10",
+        "unlockedAt": "2026-06-10T18:51:57.347Z"
       }
     ],
     "test_user_room_1": [
@@ -436,13 +449,13 @@
       "earlyKnock": false
     },
     "user_hh9x8caza": {
-      "totalKnocks": 3,
-      "maxCombo": 3,
+      "totalKnocks": 52,
+      "maxCombo": 10,
       "checkinDays": 1,
       "streak": 0,
       "exchangeCount": 0,
       "titleCount": 0,
-      "nightKnock": false,
+      "nightKnock": true,
       "earlyKnock": false
     },
     "test_user_room_1": {
@@ -691,11 +704,17 @@
     }
   },
   "meritFractionAccumulator": {
-    "node_test_1781114610668": 0
+    "node_test_1781114610668": 0,
+    "user_hh9x8caza": 0.36
   },
-  "weekMerits": 12,
+  "weekMerits": 51,
   "lastWeekResetDate": "2026-06-07",
   "weekRankings": [
+    {
+      "userId": "user_hh9x8caza",
+      "username": "平僧",
+      "merits": 39
+    },
     {
       "userId": "node_test_1781114610668",
       "username": "Node验证用户",
@@ -703,6 +722,11 @@
     }
   ],
   "totalRankings": [
+    {
+      "userId": "user_hh9x8caza",
+      "username": "平僧",
+      "merits": 39
+    },
     {
       "userId": "node_test_1781114610668",
       "username": "Node验证用户",
