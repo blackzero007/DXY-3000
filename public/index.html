@@ -179,6 +179,16 @@
           <span class="checkin-btn-text">每日签到</span>
         </button>
       </div>
+      <div class="fortune-entry-box">
+        <div class="fortune-display-info">
+          <span class="fortune-label">今日运势</span>
+          <span class="fortune-value" id="currentFortuneDisplay">未抽签</span>
+        </div>
+        <button class="fortune-btn" id="fortuneBtn">
+          <span class="fortune-btn-icon">🎋</span>
+          <span class="fortune-btn-text">今日抽签</span>
+        </button>
+      </div>
       <div class="shop-entry-box">
         <button class="shop-entry-btn" id="shopEntryBtn">
           <span class="shop-entry-icon">🛒</span>
@@ -347,6 +357,70 @@
         已连续签到 <span id="rewardStreak">0</span> 天
       </div>
       <button class="reward-popup-close" id="rewardPopupClose">收下</button>
+    </div>
+  </div>
+
+  <div class="fortune-modal" id="fortuneModal">
+    <div class="fortune-modal-content">
+      <div class="fortune-modal-header">
+        <h2 class="fortune-modal-title">🎋 每日抽签</h2>
+        <button class="fortune-close-btn" id="fortuneCloseBtn">&times;</button>
+      </div>
+      <div class="fortune-modal-body">
+        <div class="fortune-intro">
+          <div class="fortune-intro-icon">🎐</div>
+          <div class="fortune-intro-text">
+            <p>心诚则灵，每日一签</p>
+            <p class="fortune-intro-sub">不同运势影响今日功德倍率</p>
+          </div>
+        </div>
+        <div class="fortune-types-preview">
+          <div class="fortune-type-item great">
+            <span class="fortune-type-icon">🌟</span>
+            <span class="fortune-type-name">大吉</span>
+            <span class="fortune-type-multi">1.5x</span>
+          </div>
+          <div class="fortune-type-item good">
+            <span class="fortune-type-icon">🍀</span>
+            <span class="fortune-type-name">吉</span>
+            <span class="fortune-type-multi">1.2x</span>
+          </div>
+          <div class="fortune-type-item middle">
+            <span class="fortune-type-icon">🙏</span>
+            <span class="fortune-type-name">中吉</span>
+            <span class="fortune-type-multi">1.0x</span>
+          </div>
+          <div class="fortune-type-item small">
+            <span class="fortune-type-icon">🌿</span>
+            <span class="fortune-type-name">小吉</span>
+            <span class="fortune-type-multi">0.8x</span>
+          </div>
+          <div class="fortune-type-item bad">
+            <span class="fortune-type-icon">💀</span>
+            <span class="fortune-type-name">凶</span>
+            <span class="fortune-type-multi">0.5x</span>
+          </div>
+        </div>
+        <button class="fortune-action-btn" id="fortuneActionBtn">
+          🎲 开始抽签
+        </button>
+        <div class="fortune-already-done" id="fortuneAlreadyDone" style="display: none;">
+          ✓ 今日已抽签，请明天再来
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fortune-result-popup" id="fortuneResultPopup">
+    <div class="fortune-result-content">
+      <div class="fortune-result-animation" id="fortuneResultAnimation">
+        <div class="fortune-stick" id="fortuneStick"></div>
+      </div>
+      <div class="fortune-result-icon" id="fortuneResultIcon">🌟</div>
+      <div class="fortune-result-title" id="fortuneResultTitle">大吉</div>
+      <div class="fortune-result-multiplier" id="fortuneResultMultiplier">1.5x 功德倍率</div>
+      <div class="fortune-result-desc" id="fortuneResultDesc">今日鸿运当头，修行事半功倍！</div>
+      <button class="fortune-result-close" id="fortuneResultClose">收下好运</button>
     </div>
   </div>
 

@@ -26,8 +26,17 @@ let data = {
   userExchangeRecords: {},
   userEquipment: {},
   userAchievements: {},
-  userStats: {}
+  userStats: {},
+  userDailyFortunes: {}
 };
+
+const FORTUNE_TYPES = [
+  { id: 'great', name: '大吉', multiplier: 1.5, weight: 10, color: '#ffd700', icon: '🌟' },
+  { id: 'good', name: '吉', multiplier: 1.2, weight: 25, color: '#ff8c00', icon: '🍀' },
+  { id: 'middle', name: '中吉', multiplier: 1.0, weight: 35, color: '#00ced1', icon: '🙏' },
+  { id: 'small', name: '小吉', multiplier: 0.8, weight: 20, color: '#87ceeb', icon: '🌿' },
+  { id: 'bad', name: '凶', multiplier: 0.5, weight: 10, color: '#dc143c', icon: '💀' }
+];
 
 const rooms = {};
 const ROOM_TIMEOUT = 10 * 60 * 1000;
@@ -163,6 +172,9 @@ function loadData() {
   if (!data.userStats) {
     data.userStats = {};
   }
+  if (!data.userDailyFortunes) {
+    data.userDailyFortunes = {};
+  }
   initShopItems();
 }
 
@@ -180,8 +192,62 @@ function checkDailyReset() {
     data.todayMerits = 0;
     data.rankings = [];
     data.lastResetDate = today;
+    clearDailyFortunes();
     saveData();
   }
+}
+
+function clearDailyFortunes() {
+  const today = getDateString();
+  Object.keys(data.userDailyFortunes).forEach(userId => {
+    if (data.userDailyFortunes[userId].date !== today) {
+      delete data.userDailyFortunes[userId];
+    }
+  });
+}
+
+function getUserFortune(userId) {
+  const today = getDateString();
+  const fortune = data.userDailyFortunes[userId];
+  if (fortune && fortune.date === today) {
+    return fortune;
+  }
+  return null;
+}
+
+function drawFortune(userId) {
+  const existingFortune = getUserFortune(userId);
+  if (existingFortune) {
+    return { success: false, message: '今日已抽签', fortune: existingFortune };
+  }
+
+  const totalWeight = FORTUNE_TYPES.reduce((sum, f) => sum + f.weight, 0);
+  let random = Math.random() * totalWeight;
+  let selectedType = FORTUNE_TYPES[FORTUNE_TYPES.length - 1];
+
+  for (const fortune of FORTUNE_TYPES) {
+    random -= fortune.weight;
+    if (random <= 0) {
+      selectedType = fortune;
+      break;
+    }
+  }
+
+  const today = getDateString();
+  const fortuneRecord = {
+    date: today,
+    fortuneId: selectedType.id,
+    fortuneName: selectedType.name,
+    multiplier: selectedType.multiplier,
+    icon: selectedType.icon,
+    color: selectedType.color,
+    drawnAt: new Date().toISOString()
+  };
+
+  data.userDailyFortunes[userId] = fortuneRecord;
+  saveData();
+
+  return { success: true, fortune: fortuneRecord };
 }
 
 function generateUserId() {
@@ -217,14 +283,62 @@ app.get('/api/stats', (req, res) => {
   });
 });
 
+app.get('/api/fortune/status', (req, res) => {
+  const { userId } = req.query;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  checkDailyReset();
+  
+  const fortune = getUserFortune(userId);
+  res.json({
+    success: true,
+    hasDrawn: !!fortune,
+    fortune: fortune || null,
+    fortuneTypes: FORTUNE_TYPES.map(f => ({
+      id: f.id,
+      name: f.name,
+      multiplier: f.multiplier,
+      icon: f.icon,
+      color: f.color
+    }))
+  });
+});
+
+app.post('/api/fortune/draw', (req, res) => {
+  const { userId, username } = req.body;
+  
+  if (!userId) {
+    return res.json({
+      success: false,
+      message: '缺少用户ID'
+    });
+  }
+  
+  checkDailyReset();
+  
+  const result = drawFortune(userId);
+  res.json(result);
+});
+
 app.post('/api/knock', (req, res) => {
   checkDailyReset();
   
   const { userId, username, combo } = req.body;
   const uid = userId || generateUserId();
   
-  data.totalMerits += 1;
-  data.todayMerits += 1;
+  const fortune = getUserFortune(uid);
+  const multiplier = fortune ? fortune.multiplier : 1.0;
+  const baseMerit = 1;
+  const earnedMerits = Math.max(1, Math.round(baseMerit * multiplier));
+  
+  data.totalMerits += earnedMerits;
+  data.todayMerits += earnedMerits;
   
   let userRank = data.rankings.find(r => r.userId === uid);
   if (!userRank) {
@@ -235,7 +349,7 @@ app.post('/api/knock', (req, res) => {
     };
     data.rankings.push(userRank);
   }
-  userRank.merits += 1;
+  userRank.merits += earnedMerits;
   if (username && userRank.username === '匿名修士') {
     userRank.username = username;
   }
@@ -270,6 +384,10 @@ app.post('/api/knock', (req, res) => {
     todayMerits: data.todayMerits,
     userMerits: userRank.merits,
     rank: data.rankings.findIndex(r => r.userId === uid) + 1,
+    earnedMerits: earnedMerits,
+    baseMerit: baseMerit,
+    multiplier: multiplier,
+    fortune: fortune || null,
     newlyUnlockedAchievements: newlyUnlocked
   });
 });
@@ -1481,12 +1599,17 @@ wss.on('connection', (ws) => {
         
         checkDailyReset();
         
-        room.members[userId].merits += 1;
-        room.totalMerits += 1;
+        const fortune = getUserFortune(userId);
+        const multiplier = fortune ? fortune.multiplier : 1.0;
+        const baseMerit = 1;
+        const earnedMerits = Math.max(1, Math.round(baseMerit * multiplier));
+        
+        room.members[userId].merits += earnedMerits;
+        room.totalMerits += earnedMerits;
         room.lastActivity = Date.now();
         
-        data.totalMerits += 1;
-        data.todayMerits += 1;
+        data.totalMerits += earnedMerits;
+        data.todayMerits += earnedMerits;
         
         let userRank = data.rankings.find(r => r.userId === userId);
         if (!userRank) {
@@ -1497,7 +1620,7 @@ wss.on('connection', (ws) => {
           };
           data.rankings.push(userRank);
         }
-        userRank.merits += 1;
+        userRank.merits += earnedMerits;
         if (room.members[userId].username && userRank.username === '匿名修士') {
           userRank.username = room.members[userId].username;
         }
@@ -1531,6 +1654,9 @@ wss.on('connection', (ws) => {
           username: room.members[userId].username,
           merits: room.members[userId].merits,
           combo: combo || 1,
+          earnedMerits: earnedMerits,
+          multiplier: multiplier,
+          fortune: fortune || null,
           totalMerits: data.totalMerits,
           todayMerits: data.todayMerits,
           newlyUnlockedAchievements: newlyUnlocked,

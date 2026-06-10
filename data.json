@@ -1,6 +1,6 @@
 {
-  "totalMerits": 4237,
-  "todayMerits": 3346,
+  "totalMerits": 4242,
+  "todayMerits": 3351,
   "lastResetDate": "Wed Jun 10 2026",
   "rankings": [
     {
@@ -37,6 +37,21 @@
       "userId": "test_user_room_2",
       "username": "测试修士乙",
       "merits": 3
+    },
+    {
+      "userId": "user_hh9x8caza",
+      "username": "平僧",
+      "merits": 3
+    },
+    {
+      "userId": "test_fortune_user_001",
+      "username": "匿名修士",
+      "merits": 1
+    },
+    {
+      "userId": "test_fortune_user_002",
+      "username": "匿名修士",
+      "merits": 1
     }
   ],
   "userCheckins": {
@@ -329,6 +344,10 @@
       {
         "id": "first_checkin",
         "unlockedAt": "2026-06-10T11:49:26.550Z"
+      },
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T13:37:45.283Z"
       }
     ],
     "test_user_room_1": [
@@ -351,6 +370,18 @@
       {
         "id": "combo_10",
         "unlockedAt": "2026-06-10T13:05:48.605Z"
+      }
+    ],
+    "test_fortune_user_001": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T13:35:43.780Z"
+      }
+    ],
+    "test_fortune_user_002": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T13:35:43.788Z"
       }
     ]
   },
@@ -376,8 +407,8 @@
       "earlyKnock": false
     },
     "user_hh9x8caza": {
-      "totalKnocks": 0,
-      "maxCombo": 0,
+      "totalKnocks": 3,
+      "maxCombo": 3,
       "checkinDays": 1,
       "streak": 0,
       "exchangeCount": 0,
@@ -414,6 +445,55 @@
       "titleCount": 0,
       "nightKnock": false,
       "earlyKnock": false
+    },
+    "test_fortune_user_001": {
+      "totalKnocks": 2,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_fortune_user_002": {
+      "totalKnocks": 2,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    }
+  },
+  "userDailyFortunes": {
+    "test_fortune_user_001": {
+      "date": "2026-06-10",
+      "fortuneId": "good",
+      "fortuneName": "吉",
+      "multiplier": 1.2,
+      "icon": "🍀",
+      "color": "#ff8c00",
+      "drawnAt": "2026-06-10T13:35:43.772Z"
+    },
+    "test_fortune_user_002": {
+      "date": "2026-06-10",
+      "fortuneId": "small",
+      "fortuneName": "小吉",
+      "multiplier": 0.8,
+      "icon": "🌿",
+      "color": "#87ceeb",
+      "drawnAt": "2026-06-10T13:35:43.784Z"
+    },
+    "user_hh9x8caza": {
+      "date": "2026-06-10",
+      "fortuneId": "small",
+      "fortuneName": "小吉",
+      "multiplier": 0.8,
+      "icon": "🌿",
+      "color": "#87ceeb",
+      "drawnAt": "2026-06-10T13:36:46.537Z"
     }
   }
 }

@@ -1,0 +1,151 @@
+
+========== 每日运势功能测试 ==========
+
+【测试1】查询初始抽签状态（未抽签）
+  响应: {
+  "success": true,
+  "hasDrawn": false,
+  "fortune": null,
+  "fortuneTypes": [
+    {
+      "id": "great",
+      "name": "大吉",
+      "multiplier": 1.5,
+      "icon": "🌟",
+      "color": "#ffd700"
+    },
+    {
+      "id": "good",
+      "name": "吉",
+      "multiplier": 1.2,
+      "icon": "🍀",
+      "color": "#ff8c00"
+    },
+    {
+      "id": "middle",
+      "name": "中吉",
+      "multiplier": 1,
+      "icon": "🙏",
+      "color": "#00ced1"
+    },
+    {
+      "id": "small",
+      "name": "小吉",
+      "multiplier": 0.8,
+      "icon": "🌿",
+      "color": "#87ceeb"
+    },
+    {
+      "id": "bad",
+      "name": "凶",
+      "multiplier": 0.5,
+      "icon": "💀",
+      "color": "#dc143c"
+    }
+  ]
+}
+  ✅ 通过：初始状态为未抽签
+
+【测试2】验证返回了运势类型列表
+  ✅ 通过：返回了5种运势类型
+    - 🌟 大吉: 1.5x (权重undefined%)
+    - 🍀 吉: 1.2x (权重undefined%)
+    - 🙏 中吉: 1x (权重undefined%)
+    - 🌿 小吉: 0.8x (权重undefined%)
+    - 💀 凶: 0.5x (权重undefined%)
+
+【测试3】执行第一次抽签
+  响应: {
+  "success": true,
+  "fortune": {
+    "date": "2026-06-10",
+    "fortuneId": "good",
+    "fortuneName": "吉",
+    "multiplier": 1.2,
+    "icon": "🍀",
+    "color": "#ff8c00",
+    "drawnAt": "2026-06-10T13:35:43.772Z"
+  }
+}
+  ✅ 通过：抽签成功 - 🍀 吉 (1.2x)
+
+【测试4】验证抽签后状态变为已抽签
+  ✅ 通过：抽签状态已更新，运势信息一致
+
+【测试5】重复抽签（应拒绝）
+  响应: {
+  "success": false,
+  "message": "今日已抽签",
+  "fortune": {
+    "date": "2026-06-10",
+    "fortuneId": "good",
+    "fortuneName": "吉",
+    "multiplier": 1.2,
+    "icon": "🍀",
+    "color": "#ff8c00",
+    "drawnAt": "2026-06-10T13:35:43.772Z"
+  }
+}
+  ✅ 通过：重复抽签被正确拒绝
+
+【测试6】敲击木鱼 - 验证运势倍率应用
+  响应: {
+  "success": true,
+  "userId": "test_fortune_user_001",
+  "totalMerits": 4238,
+  "todayMerits": 3347,
+  "userMerits": 1,
+  "rank": 8,
+  "earnedMerits": 1,
+  "baseMerit": 1,
+  "multiplier": 1.2,
+  "fortune": {
+    "date": "2026-06-10",
+    "fortuneId": "good",
+    "fortuneName": "吉",
+    "multiplier": 1.2,
+    "icon": "🍀",
+    "color": "#ff8c00",
+    "drawnAt": "2026-06-10T13:35:43.772Z"
+  },
+  "newlyUnlockedAchievements": [
+    {
+      "id": "first_knock",
+      "name": "初入佛门",
+      "description": "完成第一次敲击",
+      "icon": "🙏",
+      "category": "敲击",
+      "rarity": "common",
+      "condition": {
+        "type": "totalKnocks",
+        "value": 1
+      },
+      "unlockedAt": "2026-06-10T13:35:43.780Z"
+    }
+  ]
+}
+  ✅ 通过：功德计算正确 - 基础1 * 倍率1.2 = 1（实际获得1）
+  ✅ 通过：返回了正确的 multiplier 和 baseMerit 字段
+
+【测试7】不同用户独立抽签（用户2抽签）
+  用户2抽到: 小吉
+  ✅ 通过：用户2抽签成功，用户间独立
+
+【测试8】用户2敲击（不同倍率）
+  用户2倍率0.8x，期望1功德，实际1
+  ✅ 通过：用户2功德计算正确
+
+【测试9】验证概率分布（连续抽签1000次模拟）
+  1000次模拟抽签分布：
+    ✅ 大吉: 实际10.1% / 期望10.0% (偏差0.1%)
+    ✅ 吉: 实际25.7% / 期望25.0% (偏差0.7%)
+    ✅ 中吉: 实际34.7% / 期望35.0% (偏差0.3%)
+    ✅ 小吉: 实际20.2% / 期望20.0% (偏差0.2%)
+    ✅ 凶: 实际9.3% / 期望10.0% (偏差0.7%)
+  ✅ 通过：概率分布在合理范围内
+
+【测试10】检查数据持久化 - data.json中运势字段
+  ✅ 通过：data.json中已保存用户运势 - 吉
+  ✅ 通过：运势日期标记正确
+
+========== 测试完成 ==========

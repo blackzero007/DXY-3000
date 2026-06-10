@@ -73,6 +73,11 @@ class CyberMuyu {
     this.roomWs = null;
     this.roomReconnectTimer = null;
 
+    this.hasDrawnFortuneToday = false;
+    this.currentFortune = null;
+    this.fortuneTypes = [];
+    this.isFortuneAnimating = false;
+
     this.init();
   }
 
@@ -94,6 +99,7 @@ class CyberMuyu {
     this.loadAchievements();
     this.initZenPlayer();
     this.initRoomUI();
+    this.loadFortuneStatus();
   }
 
   ensureUserId() {
@@ -197,6 +203,21 @@ class CyberMuyu {
     this.roomMemberCount = document.getElementById('roomMemberCount');
     this.roomRankingList = document.getElementById('roomRankingList');
     this.remoteFloatContainer = document.getElementById('remoteFloatContainer');
+    
+    this.fortuneBtn = document.getElementById('fortuneBtn');
+    this.currentFortuneDisplay = document.getElementById('currentFortuneDisplay');
+    this.fortuneModal = document.getElementById('fortuneModal');
+    this.fortuneCloseBtn = document.getElementById('fortuneCloseBtn');
+    this.fortuneActionBtn = document.getElementById('fortuneActionBtn');
+    this.fortuneAlreadyDone = document.getElementById('fortuneAlreadyDone');
+    this.fortuneResultPopup = document.getElementById('fortuneResultPopup');
+    this.fortuneResultIcon = document.getElementById('fortuneResultIcon');
+    this.fortuneResultTitle = document.getElementById('fortuneResultTitle');
+    this.fortuneResultMultiplier = document.getElementById('fortuneResultMultiplier');
+    this.fortuneResultDesc = document.getElementById('fortuneResultDesc');
+    this.fortuneResultClose = document.getElementById('fortuneResultClose');
+    this.fortuneStick = document.getElementById('fortuneStick');
+    this.fortuneResultAnimation = document.getElementById('fortuneResultAnimation');
   }
 
   bindEvents() {
@@ -239,7 +260,11 @@ class CyberMuyu {
         this.hit();
       }
       if (e.code === 'Escape' && !e.repeat) {
-        if (this.exchangeSuccessPopup.classList.contains('active')) {
+        if (this.fortuneResultPopup && this.fortuneResultPopup.classList.contains('active')) {
+          this.closeFortuneResultPopup();
+        } else if (this.fortuneModal && this.fortuneModal.classList.contains('active')) {
+          this.closeFortuneModal();
+        } else if (this.exchangeSuccessPopup.classList.contains('active')) {
           this.closeExchangeSuccessPopup();
         } else if (this.exchangeConfirmModal.classList.contains('active')) {
           this.closeExchangeConfirmModal();
@@ -365,6 +390,33 @@ class CyberMuyu {
         if (e.key === 'Enter') this.createRoom();
       });
     }
+    
+    if (this.fortuneBtn) {
+      this.fortuneBtn.addEventListener('click', () => this.openFortuneModal());
+    }
+    if (this.fortuneCloseBtn) {
+      this.fortuneCloseBtn.addEventListener('click', () => this.closeFortuneModal());
+    }
+    if (this.fortuneActionBtn) {
+      this.fortuneActionBtn.addEventListener('click', () => this.doDrawFortune());
+    }
+    if (this.fortuneResultClose) {
+      this.fortuneResultClose.addEventListener('click', () => this.closeFortuneResultPopup());
+    }
+    if (this.fortuneModal) {
+      this.fortuneModal.addEventListener('click', (e) => {
+        if (e.target === this.fortuneModal) {
+          this.closeFortuneModal();
+        }
+      });
+    }
+    if (this.fortuneResultPopup) {
+      this.fortuneResultPopup.addEventListener('click', (e) => {
+        if (e.target === this.fortuneResultPopup) {
+          this.closeFortuneResultPopup();
+        }
+      });
+    }
   }
 
   initAudio() {
@@ -446,10 +498,14 @@ class CyberMuyu {
     this.updateCombo();
     this.playKnockSound();
     this.playHitAnimation();
-    this.showFloatText();
+    
+    const multiplier = this.currentFortune ? this.currentFortune.multiplier : 1.0;
+    const earnedMerits = Math.max(1, Math.round(1 * multiplier));
+    this.showFloatText(earnedMerits, multiplier);
+    
     this.rotateSutra();
     
-    this.userMerits++;
+    this.userMerits += earnedMerits;
     this.updateUserMerits();
     localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
     
@@ -476,10 +532,18 @@ class CyberMuyu {
     }, 100);
   }
 
-  showFloatText() {
+  showFloatText(amount = 1, multiplier = 1.0) {
     const floatText = document.createElement('div');
     floatText.className = 'float-text';
-    floatText.textContent = '+1 功德';
+    
+    let multiplierTag = '';
+    if (multiplier !== 1.0) {
+      const multiText = multiplier > 1 ? `+${Math.round((multiplier - 1) * 100)}%` : `-${Math.round((1 - multiplier) * 100)}%`;
+      const multiClass = multiplier > 1 ? 'multi-bonus' : 'multi-penalty';
+      multiplierTag = `<span class="float-multiplier ${multiClass}">${multiText}</span>`;
+    }
+    
+    floatText.innerHTML = `+${amount} 功德${multiplierTag}`;
     
     const x = Math.random() * 100 - 50;
     const y = Math.random() * 30 - 15;
@@ -529,6 +593,9 @@ class CyberMuyu {
       
       this.totalMerits = data.totalMerits;
       this.todayMerits = data.todayMerits;
+      this.userMerits = data.userMerits;
+      this.updateUserMerits();
+      localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
       this.updateStatsDisplay();
       
       if (data.newlyUnlockedAchievements && data.newlyUnlockedAchievements.length > 0) {
@@ -697,6 +764,172 @@ class CyberMuyu {
         localStorage.setItem('cyberMuyuCheckinPopupDate', today);
       }, 800);
     }
+  }
+
+  async loadFortuneStatus() {
+    if (!this.userId) return;
+    
+    try {
+      const response = await fetch(`/api/fortune/status?userId=${encodeURIComponent(this.userId)}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        this.hasDrawnFortuneToday = data.hasDrawn;
+        this.currentFortune = data.fortune;
+        this.fortuneTypes = data.fortuneTypes || [];
+        
+        this.updateFortuneDisplay();
+        this.updateFortuneButtonState();
+        this.checkAndShowFortuneAutoPopup();
+      }
+    } catch (e) {
+      console.error('加载运势状态失败:', e);
+    }
+  }
+
+  updateFortuneDisplay() {
+    if (this.currentFortuneDisplay) {
+      if (this.currentFortune) {
+        this.currentFortuneDisplay.innerHTML = `<span style="color:${this.currentFortune.color}">${this.currentFortune.icon} ${this.currentFortune.fortuneName}</span> <span style="font-size:0.75em;opacity:0.7">(${this.currentFortune.multiplier}x)</span>`;
+      } else {
+        this.currentFortuneDisplay.textContent = '未抽签';
+      }
+    }
+  }
+
+  updateFortuneButtonState() {
+    if (this.hasDrawnFortuneToday) {
+      if (this.fortuneBtn) {
+        this.fortuneBtn.classList.add('drawn');
+        const btnText = this.fortuneBtn.querySelector('.fortune-btn-text');
+        if (btnText) btnText.textContent = '查看运势';
+      }
+      if (this.fortuneActionBtn) {
+        this.fortuneActionBtn.disabled = true;
+        this.fortuneActionBtn.style.display = 'none';
+      }
+      if (this.fortuneAlreadyDone) {
+        this.fortuneAlreadyDone.style.display = 'block';
+      }
+    } else {
+      if (this.fortuneBtn) {
+        this.fortuneBtn.classList.remove('drawn');
+        const btnText = this.fortuneBtn.querySelector('.fortune-btn-text');
+        if (btnText) btnText.textContent = '今日抽签';
+      }
+      if (this.fortuneActionBtn) {
+        this.fortuneActionBtn.disabled = false;
+        this.fortuneActionBtn.style.display = 'block';
+      }
+      if (this.fortuneAlreadyDone) {
+        this.fortuneAlreadyDone.style.display = 'none';
+      }
+    }
+  }
+
+  checkAndShowFortuneAutoPopup() {
+    const today = new Date().toDateString();
+    const lastShownDate = localStorage.getItem('cyberMuyuFortunePopupDate');
+    
+    if (!this.hasDrawnFortuneToday && lastShownDate !== today) {
+      setTimeout(() => {
+        this.openFortuneModal();
+        localStorage.setItem('cyberMuyuFortunePopupDate', today);
+      }, 1500);
+    }
+  }
+
+  openFortuneModal() {
+    if (!this.fortuneModal) return;
+    this.updateFortuneButtonState();
+    this.fortuneModal.classList.add('active');
+  }
+
+  closeFortuneModal() {
+    if (!this.fortuneModal) return;
+    if (this.isFortuneAnimating) return;
+    this.fortuneModal.classList.remove('active');
+  }
+
+  async doDrawFortune() {
+    if (this.hasDrawnFortuneToday || this.isFortuneAnimating) return;
+    if (!this.userId) return;
+    
+    this.isFortuneAnimating = true;
+    this.fortuneActionBtn.disabled = true;
+    this.fortuneActionBtn.textContent = '抽签中...';
+    
+    try {
+      const response = await fetch('/api/fortune/draw', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: this.userId,
+          username: this.username
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success || data.fortune) {
+        this.hasDrawnFortuneToday = true;
+        this.currentFortune = data.fortune;
+        
+        this.updateFortuneDisplay();
+        this.updateFortuneButtonState();
+        
+        this.closeFortuneModal();
+        setTimeout(() => {
+          this.showFortuneResult(data.fortune);
+        }, 300);
+      } else {
+        alert(data.message || '抽签失败');
+        this.fortuneActionBtn.disabled = false;
+        this.fortuneActionBtn.textContent = '🎲 开始抽签';
+        this.isFortuneAnimating = false;
+      }
+    } catch (e) {
+      console.error('抽签失败:', e);
+      alert('抽签失败，请稍后重试');
+      this.fortuneActionBtn.disabled = false;
+      this.fortuneActionBtn.textContent = '🎲 开始抽签';
+      this.isFortuneAnimating = false;
+    }
+  }
+
+  showFortuneResult(fortune) {
+    if (!this.fortuneResultPopup || !fortune) return;
+    
+    const descriptions = {
+      great: '今日鸿运当头，修行事半功倍！心诚则灵，好运连连。',
+      good: '今日运势颇佳，勤勉修行必有收获！吉人自有天相。',
+      middle: '今日运势平稳，平常心修行即可。踏踏实实，方得始终。',
+      small: '今日运势稍弱，宜静心沉淀。小不忍则乱大谋。',
+      bad: '今日运势欠佳，诸事不宜急躁。静心忏悔，必能消灾解难。'
+    };
+    
+    this.fortuneResultIcon.textContent = fortune.icon;
+    this.fortuneResultTitle.textContent = fortune.fortuneName;
+    this.fortuneResultTitle.style.color = fortune.color;
+    this.fortuneResultMultiplier.textContent = `${fortune.multiplier}x 功德倍率`;
+    this.fortuneResultMultiplier.style.color = fortune.color;
+    this.fortuneResultDesc.textContent = descriptions[fortune.fortuneId] || descriptions.middle;
+    
+    if (this.fortuneResultAnimation) {
+      this.fortuneResultAnimation.classList.remove('show');
+      void this.fortuneResultAnimation.offsetWidth;
+      this.fortuneResultAnimation.classList.add('show');
+    }
+    
+    this.fortuneResultPopup.classList.add('active');
+    this.isFortuneAnimating = false;
+  }
+
+  closeFortuneResultPopup() {
+    if (!this.fortuneResultPopup) return;
+    this.fortuneResultPopup.classList.remove('active');
   }
 
   openCheckinModal() {
@@ -1839,8 +2072,16 @@ class CyberMuyu {
           this.updateStatsDisplay();
         }
         if (msg.userId !== this.userId) {
-          this.showRemoteFloatText(msg.username, msg.combo);
+          const earned = msg.earnedMerits || 1;
+          const multi = msg.multiplier || 1.0;
+          this.showRemoteFloatText(msg.username, msg.combo, earned, multi);
           this.playRemoteKnockAnimation();
+        } else {
+          if (msg.earnedMerits !== undefined) {
+            this.userMerits = msg.merits;
+            this.updateUserMerits();
+            localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
+          }
         }
         if (msg.newlyUnlockedAchievements && msg.newlyUnlockedAchievements.length > 0) {
           if (msg.userId === this.userId) {
@@ -1937,12 +2178,19 @@ class CyberMuyu {
     this.roomRankingList.innerHTML = html;
   }
 
-  showRemoteFloatText(username, combo) {
+  showRemoteFloatText(username, combo, earnedMerits = 1, multiplier = 1.0) {
     if (!this.remoteFloatContainer) return;
     const floatText = document.createElement('div');
     floatText.className = 'remote-float-text';
+    
+    let multiTag = '';
+    if (multiplier !== 1.0) {
+      const multiText = multiplier > 1 ? `+${Math.round((multiplier - 1) * 100)}%` : `-${Math.round((1 - multiplier) * 100)}%`;
+      multiTag = ` <span style="color:${multiplier > 1 ? '#ffd700' : '#ff6b6b'}">${multiText}</span>`;
+    }
+    
     const comboText = combo && combo > 1 ? ` x${combo}` : '';
-    floatText.textContent = `${username} +1${comboText}`;
+    floatText.innerHTML = `${this.escapeHtml(username)} +${earnedMerits}${comboText}${multiTag}`;
     const x = Math.random() * 160 - 80;
     const y = Math.random() * 60 - 30;
     floatText.style.left = `calc(50% + ${x}px)`;
