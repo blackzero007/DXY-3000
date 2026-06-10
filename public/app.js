@@ -89,6 +89,13 @@ class CyberMuyu {
     this.currentAvatar = 0;
     this.userProfile = null;
 
+    this.autoKnockEnabled = false;
+    this.autoKnockInterval = null;
+    this.autoKnockDelay = 300;
+    this.longPressTimer = null;
+    this.longPressActive = false;
+    this.longPressDelay = 500;
+
     this.init();
   }
 
@@ -290,7 +297,67 @@ class CyberMuyu {
   }
 
   bindEvents() {
-    this.muyuEl.addEventListener('click', () => this.hit());
+    this.muyuEl.addEventListener('click', () => {
+      if (this.longPressActive) return;
+      this.hit();
+    });
+
+    this.muyuEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      this.longPressTimer = setTimeout(() => {
+        this.longPressActive = true;
+        this.startAutoKnock();
+      }, this.longPressDelay);
+    });
+
+    this.muyuEl.addEventListener('mouseup', () => {
+      clearTimeout(this.longPressTimer);
+      if (this.longPressActive) {
+        this.longPressActive = false;
+        this.stopAutoKnock();
+      }
+    });
+
+    this.muyuEl.addEventListener('mouseleave', () => {
+      clearTimeout(this.longPressTimer);
+      if (this.longPressActive) {
+        this.longPressActive = false;
+        this.stopAutoKnock();
+      }
+    });
+
+    this.muyuEl.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      this.longPressTimer = setTimeout(() => {
+        this.longPressActive = true;
+        this.startAutoKnock();
+      }, this.longPressDelay);
+    }, { passive: false });
+
+    this.muyuEl.addEventListener('touchend', () => {
+      clearTimeout(this.longPressTimer);
+      if (this.longPressActive) {
+        this.longPressActive = false;
+        this.stopAutoKnock();
+      } else {
+        this.hit();
+      }
+    });
+
+    this.muyuEl.addEventListener('touchcancel', () => {
+      clearTimeout(this.longPressTimer);
+      if (this.longPressActive) {
+        this.longPressActive = false;
+        this.stopAutoKnock();
+      }
+    });
+
+    this.muyuEl.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      if (this.autoKnockEnabled) return;
+      this.devoutPrayer();
+    });
+
     this.saveNameBtn.addEventListener('click', () => this.saveUsername());
     this.usernameInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') this.saveUsername();
@@ -327,6 +394,12 @@ class CyberMuyu {
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         this.hit();
+      }
+      if (e.code === 'Enter' && !e.repeat) {
+        const activeEl = document.activeElement;
+        if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'BUTTON')) return;
+        e.preventDefault();
+        this.toggleAutoKnock();
       }
       if (e.code === 'Escape' && !e.repeat) {
         if (this.profileModal && this.profileModal.classList.contains('active')) {
@@ -1000,6 +1073,100 @@ class CyberMuyu {
       this.combo = 0;
       this.updateCombo();
     }, timeout);
+  }
+
+  startAutoKnock() {
+    if (this.autoKnockInterval) return;
+    this.autoKnockEnabled = true;
+    this.hit();
+    this.autoKnockInterval = setInterval(() => {
+      this.hit();
+    }, this.autoKnockDelay);
+    this.updateAutoKnockUI();
+  }
+
+  stopAutoKnock() {
+    if (this.autoKnockInterval) {
+      clearInterval(this.autoKnockInterval);
+      this.autoKnockInterval = null;
+    }
+    this.autoKnockEnabled = false;
+    this.updateAutoKnockUI();
+  }
+
+  toggleAutoKnock() {
+    if (this.autoKnockEnabled) {
+      this.stopAutoKnock();
+    } else {
+      this.startAutoKnock();
+    }
+  }
+
+  updateAutoKnockUI() {
+    const indicator = document.getElementById('autoKnockIndicator');
+    if (indicator) {
+      indicator.classList.toggle('active', this.autoKnockEnabled);
+    }
+    if (this.muyuEl) {
+      this.muyuEl.classList.toggle('auto-knocking', this.autoKnockEnabled);
+    }
+  }
+
+  devoutPrayer() {
+    if (this.combo <= 0) {
+      this.showPrayerResult(0);
+      return;
+    }
+    const exchangedMerits = this.combo;
+    this.combo = 0;
+    this.updateCombo();
+    clearTimeout(this.comboTimeout);
+    this.userMerits += exchangedMerits;
+    this.updateUserMerits();
+    localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
+    this.sendKnockToServer(1.0, false);
+    this.showPrayerResult(exchangedMerits);
+  }
+
+  showPrayerResult(merits) {
+    const container = document.createElement('div');
+    container.className = 'prayer-overlay';
+    if (merits > 0) {
+      container.innerHTML = `
+        <div class="prayer-content">
+          <div class="prayer-icon">🙏</div>
+          <div class="prayer-title">虔诚祈愿</div>
+          <div class="prayer-merits">+${merits} 功德</div>
+          <div class="prayer-desc">连击化为虔诚，功德圆满</div>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="prayer-content">
+          <div class="prayer-icon">🕯️</div>
+          <div class="prayer-title">虔诚祈愿</div>
+          <div class="prayer-desc">先积累连击，再祈愿换功德</div>
+        </div>
+      `;
+    }
+    document.body.appendChild(container);
+    if (merits > 0) {
+      this.showPrayerFloatText(merits);
+    }
+    setTimeout(() => {
+      container.classList.add('fade-out');
+      setTimeout(() => container.remove(), 500);
+    }, 1800);
+  }
+
+  showPrayerFloatText(merits) {
+    const floatText = document.createElement('div');
+    floatText.className = 'float-text prayer-float';
+    floatText.innerHTML = `<span class="prayer-text">🙏 祈愿 +${merits} 功德</span>`;
+    floatText.style.left = '50%';
+    floatText.style.top = '50%';
+    this.floatContainer.appendChild(floatText);
+    setTimeout(() => floatText.remove(), 2500);
   }
 
   playHitAnimation() {
