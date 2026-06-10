@@ -69,6 +69,10 @@ class CyberMuyu {
       { name: '莲华妙音', desc: '莲花绽放的空灵之音', icon: '🪷', duration: 22 }
     ];
 
+    this.currentRoom = null;
+    this.roomWs = null;
+    this.roomReconnectTimer = null;
+
     this.init();
   }
 
@@ -89,6 +93,7 @@ class CyberMuyu {
     this.loadUserEquipment();
     this.loadAchievements();
     this.initZenPlayer();
+    this.initRoomUI();
   }
 
   ensureUserId() {
@@ -177,6 +182,21 @@ class CyberMuyu {
     this.achievementNotificationContainer = document.getElementById('achievementNotificationContainer');
     
     this.muyuContainer = document.querySelector('.muyu-container');
+    this.roomEntryBtn = document.getElementById('roomEntryBtn');
+    this.roomModal = document.getElementById('roomModal');
+    this.roomCloseBtn = document.getElementById('roomCloseBtn');
+    this.roomCreateBtn = document.getElementById('roomCreateBtn');
+    this.roomJoinBtn = document.getElementById('roomJoinBtn');
+    this.roomNameInput = document.getElementById('roomNameInput');
+    this.roomIdInput = document.getElementById('roomIdInput');
+    this.roomList = document.getElementById('roomList');
+    this.roomStatusBox = document.getElementById('roomStatusBox');
+    this.roomStatusName = document.getElementById('roomStatusName');
+    this.roomLeaveBtn = document.getElementById('roomLeaveBtn');
+    this.roomTotalMerits = document.getElementById('roomTotalMerits');
+    this.roomMemberCount = document.getElementById('roomMemberCount');
+    this.roomRankingList = document.getElementById('roomRankingList');
+    this.remoteFloatContainer = document.getElementById('remoteFloatContainer');
   }
 
   bindEvents() {
@@ -231,6 +251,8 @@ class CyberMuyu {
           this.closeShopModal();
         } else if (this.inventoryModal.classList.contains('active')) {
           this.closeInventoryModal();
+        } else if (this.roomModal && this.roomModal.classList.contains('active')) {
+          this.closeRoomModal();
         } else if (this.achievementWallModal && this.achievementWallModal.classList.contains('active')) {
           this.closeAchievementWall();
         }
@@ -310,6 +332,37 @@ class CyberMuyu {
         if (e.target === this.achievementWallModal) {
           this.closeAchievementWall();
         }
+      });
+    }
+
+    if (this.roomEntryBtn) {
+      this.roomEntryBtn.addEventListener('click', () => this.openRoomModal());
+    }
+    if (this.roomCloseBtn) {
+      this.roomCloseBtn.addEventListener('click', () => this.closeRoomModal());
+    }
+    if (this.roomModal) {
+      this.roomModal.addEventListener('click', (e) => {
+        if (e.target === this.roomModal) this.closeRoomModal();
+      });
+    }
+    if (this.roomCreateBtn) {
+      this.roomCreateBtn.addEventListener('click', () => this.createRoom());
+    }
+    if (this.roomJoinBtn) {
+      this.roomJoinBtn.addEventListener('click', () => this.joinRoom());
+    }
+    if (this.roomLeaveBtn) {
+      this.roomLeaveBtn.addEventListener('click', () => this.leaveRoom());
+    }
+    if (this.roomIdInput) {
+      this.roomIdInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') this.joinRoom();
+      });
+    }
+    if (this.roomNameInput) {
+      this.roomNameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') this.createRoom();
       });
     }
   }
@@ -401,6 +454,7 @@ class CyberMuyu {
     localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
     
     this.sendKnockToServer();
+    this.sendRoomKnock();
     
     clearTimeout(this.comboTimeout);
     this.comboTimeout = setTimeout(() => {
@@ -1591,6 +1645,322 @@ class CyberMuyu {
       this.isShowingNotification = false;
       this.processNotificationQueue();
     }, 300);
+  }
+
+  initRoomUI() {
+    this.loadRoomList();
+  }
+
+  openRoomModal() {
+    if (!this.roomModal) return;
+    this.roomModal.classList.add('active');
+    this.loadRoomList();
+  }
+
+  closeRoomModal() {
+    if (!this.roomModal) return;
+    this.roomModal.classList.remove('active');
+  }
+
+  async loadRoomList() {
+    if (!this.roomList) return;
+    try {
+      const response = await fetch('/api/room/list');
+      const data = await response.json();
+      if (data.success) {
+        this.renderRoomList(data.rooms);
+      }
+    } catch (e) {
+      console.error('加载房间列表失败:', e);
+      this.roomList.innerHTML = '<div class="room-list-loading">加载失败</div>';
+    }
+  }
+
+  renderRoomList(rooms) {
+    if (!rooms || rooms.length === 0) {
+      this.roomList.innerHTML = '<div class="room-list-loading">暂无活跃房间</div>';
+      return;
+    }
+    const html = rooms.map(room => `
+      <div class="room-list-item" data-room-id="${room.id}">
+        <div class="room-list-info">
+          <div class="room-list-name">${this.escapeHtml(room.name)}</div>
+          <div class="room-list-id">ID: ${room.id}</div>
+        </div>
+        <div class="room-list-stats">
+          <div class="room-list-members">👤 ${room.memberCount}</div>
+          <div class="room-list-merits">✨ ${room.totalMerits.toLocaleString()}</div>
+        </div>
+        <button class="room-list-join-btn" data-room-id="${room.id}">加入</button>
+      </div>
+    `).join('');
+    this.roomList.innerHTML = html;
+    this.roomList.querySelectorAll('.room-list-join-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const roomId = btn.dataset.roomId;
+        this.roomIdInput.value = roomId;
+        this.joinRoom();
+      });
+    });
+  }
+
+  async createRoom() {
+    if (!this.userId) return;
+    this.roomCreateBtn.disabled = true;
+    this.roomCreateBtn.textContent = '创建中...';
+    try {
+      const roomName = this.roomNameInput.value.trim();
+      const response = await fetch('/api/room/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: this.userId,
+          username: this.username,
+          roomName: roomName || undefined
+        })
+      });
+      const data = await response.json();
+      if (data.success) {
+        this.currentRoom = data.room;
+        this.connectRoomWs(data.room.id);
+        this.closeRoomModal();
+        this.updateRoomStatusUI();
+      } else {
+        alert(data.message || '创建失败');
+      }
+    } catch (e) {
+      console.error('创建房间失败:', e);
+      alert('创建房间失败');
+    }
+    this.roomCreateBtn.disabled = false;
+    this.roomCreateBtn.textContent = '创建共修房';
+  }
+
+  async joinRoom() {
+    if (!this.userId) return;
+    const roomId = this.roomIdInput.value.trim().toUpperCase();
+    if (!roomId) {
+      alert('请输入房间ID');
+      return;
+    }
+    this.roomJoinBtn.disabled = true;
+    this.roomJoinBtn.textContent = '加入中...';
+    try {
+      const response = await fetch('/api/room/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomId: roomId,
+          userId: this.userId,
+          username: this.username
+        })
+      });
+      const data = await response.json();
+      if (data.success) {
+        this.currentRoom = data.room;
+        this.connectRoomWs(roomId);
+        this.closeRoomModal();
+        this.updateRoomStatusUI();
+      } else {
+        alert(data.message || '加入失败');
+      }
+    } catch (e) {
+      console.error('加入房间失败:', e);
+      alert('加入房间失败');
+    }
+    this.roomJoinBtn.disabled = false;
+    this.roomJoinBtn.textContent = '加入共修';
+  }
+
+  connectRoomWs(roomId) {
+    if (this.roomWs) {
+      this.roomWs.close();
+    }
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${location.host}`;
+    this.roomWs = new WebSocket(wsUrl);
+    this.roomWs.onopen = () => {
+      this.roomWs.send(JSON.stringify({
+        type: 'join_room',
+        roomId: roomId,
+        userId: this.userId,
+        username: this.username
+      }));
+    };
+    this.roomWs.onmessage = (event) => {
+      let msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch (e) {
+        return;
+      }
+      this.handleRoomMessage(msg);
+    };
+    this.roomWs.onclose = () => {
+      if (this.currentRoom) {
+        this.scheduleRoomReconnect();
+      }
+    };
+    this.roomWs.onerror = (err) => {
+      console.error('房间WebSocket错误:', err);
+    };
+  }
+
+  scheduleRoomReconnect() {
+    if (this.roomReconnectTimer) return;
+    this.roomReconnectTimer = setTimeout(() => {
+      this.roomReconnectTimer = null;
+      if (this.currentRoom) {
+        this.connectRoomWs(this.currentRoom.id);
+      }
+    }, 3000);
+  }
+
+  handleRoomMessage(msg) {
+    switch (msg.type) {
+      case 'room_joined':
+        this.currentRoom = msg.room;
+        this.updateRoomStatusUI();
+        break;
+      case 'member_joined':
+        this.currentRoom = msg.room;
+        this.updateRoomStatusUI();
+        break;
+      case 'member_knocked':
+        this.currentRoom = msg.room;
+        this.updateRoomStatusUI();
+        if (msg.totalMerits !== undefined) {
+          this.totalMerits = msg.totalMerits;
+          this.todayMerits = msg.todayMerits;
+          this.updateStatsDisplay();
+        }
+        if (msg.userId !== this.userId) {
+          this.showRemoteFloatText(msg.username, msg.combo);
+          this.playRemoteKnockAnimation();
+        }
+        if (msg.newlyUnlockedAchievements && msg.newlyUnlockedAchievements.length > 0) {
+          if (msg.userId === this.userId) {
+            msg.newlyUnlockedAchievements.forEach(achievement => {
+              this.showAchievementNotification(achievement);
+            });
+            this.loadAchievements();
+          }
+        }
+        break;
+      case 'member_left':
+        this.currentRoom = msg.room;
+        this.updateRoomStatusUI();
+        break;
+      case 'room_left':
+        this.currentRoom = null;
+        this.updateRoomStatusUI();
+        break;
+      case 'room_destroyed':
+        this.currentRoom = null;
+        this.updateRoomStatusUI();
+        alert(msg.message || '房间已销毁');
+        break;
+      case 'error':
+        console.error('房间错误:', msg.message);
+        break;
+    }
+  }
+
+  sendRoomKnock() {
+    if (!this.roomWs || !this.currentRoom || this.roomWs.readyState !== WebSocket.OPEN) return;
+    this.roomWs.send(JSON.stringify({
+      type: 'knock',
+      userId: this.userId,
+      username: this.username,
+      combo: this.combo
+    }));
+  }
+
+  async leaveRoom() {
+    if (!this.currentRoom) return;
+    const roomId = this.currentRoom.id;
+    if (this.roomWs && this.roomWs.readyState === WebSocket.OPEN) {
+      this.roomWs.send(JSON.stringify({
+        type: 'leave_room',
+        userId: this.userId
+      }));
+    }
+    if (this.roomWs) {
+      this.roomWs.close();
+      this.roomWs = null;
+    }
+    try {
+      await fetch('/api/room/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId: roomId, userId: this.userId })
+      });
+    } catch (e) {
+      console.error('离开房间失败:', e);
+    }
+    this.currentRoom = null;
+    if (this.roomReconnectTimer) {
+      clearTimeout(this.roomReconnectTimer);
+      this.roomReconnectTimer = null;
+    }
+    this.updateRoomStatusUI();
+  }
+
+  updateRoomStatusUI() {
+    if (this.currentRoom) {
+      this.roomStatusBox.style.display = 'block';
+      this.roomStatusName.textContent = `${this.currentRoom.name} (${this.currentRoom.id})`;
+      this.roomTotalMerits.textContent = this.currentRoom.totalMerits.toLocaleString();
+      this.roomMemberCount.textContent = this.currentRoom.memberCount;
+      this.renderRoomRanking(this.currentRoom.members);
+    } else {
+      this.roomStatusBox.style.display = 'none';
+    }
+  }
+
+  renderRoomRanking(members) {
+    if (!members || members.length === 0) {
+      this.roomRankingList.innerHTML = '';
+      return;
+    }
+    const html = members.map((m, i) => `
+      <div class="room-ranking-item ${i < 3 ? 'top-' + (i + 1) : ''} ${m.userId === this.userId ? 'self' : ''}">
+        <span class="room-ranking-num">${i + 1}</span>
+        <span class="room-ranking-name">${this.escapeHtml(m.username)}</span>
+        <span class="room-ranking-score">${m.merits.toLocaleString()}</span>
+      </div>
+    `).join('');
+    this.roomRankingList.innerHTML = html;
+  }
+
+  showRemoteFloatText(username, combo) {
+    if (!this.remoteFloatContainer) return;
+    const floatText = document.createElement('div');
+    floatText.className = 'remote-float-text';
+    const comboText = combo && combo > 1 ? ` x${combo}` : '';
+    floatText.textContent = `${username} +1${comboText}`;
+    const x = Math.random() * 160 - 80;
+    const y = Math.random() * 60 - 30;
+    floatText.style.left = `calc(50% + ${x}px)`;
+    floatText.style.top = `calc(50% + ${y}px)`;
+    if (combo && combo >= 10) {
+      floatText.classList.add('combo-high');
+    } else if (combo && combo >= 5) {
+      floatText.classList.add('combo-mid');
+    }
+    this.remoteFloatContainer.appendChild(floatText);
+    setTimeout(() => {
+      floatText.remove();
+    }, 1500);
+  }
+
+  playRemoteKnockAnimation() {
+    if (!this.muyuEl) return;
+    this.muyuEl.classList.add('remote-hitting');
+    setTimeout(() => {
+      this.muyuEl.classList.remove('remote-hitting');
+    }, 150);
   }
 
   initZenPlayer() {

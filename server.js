@@ -1,8 +1,12 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
+const WebSocket = require('ws');
 
 const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
 const PORT = process.env.PORT || 3000;
 
 const DATA_FILE = path.join(__dirname, 'data.json');
@@ -24,6 +28,94 @@ let data = {
   userAchievements: {},
   userStats: {}
 };
+
+const rooms = {};
+const ROOM_TIMEOUT = 10 * 60 * 1000;
+const ROOM_ID_LENGTH = 6;
+
+function generateRoomId() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let id = '';
+  for (let i = 0; i < ROOM_ID_LENGTH; i++) {
+    id += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return id;
+}
+
+function createRoom(creatorId, creatorName, roomName) {
+  const roomId = generateRoomId();
+  rooms[roomId] = {
+    id: roomId,
+    name: roomName || '共修禅房',
+    creator: creatorId,
+    members: {},
+    totalMerits: 0,
+    createdAt: Date.now(),
+    lastActivity: Date.now(),
+    destroyTimer: null
+  };
+  rooms[roomId].members[creatorId] = {
+    userId: creatorId,
+    username: creatorName || '匿名修士',
+    merits: 0,
+    ws: null
+  };
+  resetRoomDestroyTimer(roomId);
+  return rooms[roomId];
+}
+
+function resetRoomDestroyTimer(roomId) {
+  const room = rooms[roomId];
+  if (!room) return;
+  if (room.destroyTimer) {
+    clearTimeout(room.destroyTimer);
+  }
+  const memberCount = Object.keys(room.members).length;
+  if (memberCount === 0) {
+    room.destroyTimer = setTimeout(() => {
+      destroyRoom(roomId);
+    }, ROOM_TIMEOUT);
+  }
+}
+
+function destroyRoom(roomId) {
+  const room = rooms[roomId];
+  if (!room) return;
+  Object.values(room.members).forEach(member => {
+    if (member.ws && member.ws.readyState === WebSocket.OPEN) {
+      member.ws.send(JSON.stringify({
+        type: 'room_destroyed',
+        roomId: roomId,
+        message: '房间已销毁（空闲超时）'
+      }));
+      member.ws.roomId = null;
+    }
+  });
+  if (room.destroyTimer) {
+    clearTimeout(room.destroyTimer);
+  }
+  delete rooms[roomId];
+}
+
+function getRoomInfo(roomId) {
+  const room = rooms[roomId];
+  if (!room) return null;
+  const memberList = Object.values(room.members).map(m => ({
+    userId: m.userId,
+    username: m.username,
+    merits: m.merits
+  }));
+  memberList.sort((a, b) => b.merits - a.merits);
+  return {
+    id: room.id,
+    name: room.name,
+    creator: room.creator,
+    members: memberList,
+    totalMerits: room.totalMerits,
+    memberCount: memberList.length,
+    createdAt: room.createdAt
+  };
+}
 
 function loadData() {
   try {
@@ -1223,10 +1315,268 @@ app.post('/api/achievements/check', (req, res) => {
   });
 });
 
+app.post('/api/room/create', (req, res) => {
+  const { userId, username, roomName } = req.body;
+  if (!userId) {
+    return res.json({ success: false, message: '缺少用户ID' });
+  }
+  const room = createRoom(userId, username || '匿名修士', roomName);
+  res.json({ success: true, room: getRoomInfo(room.id) });
+});
+
+app.post('/api/room/join', (req, res) => {
+  const { roomId, userId, username } = req.body;
+  if (!roomId || !userId) {
+    return res.json({ success: false, message: '缺少必要参数' });
+  }
+  const room = rooms[roomId.toUpperCase()];
+  if (!room) {
+    return res.json({ success: false, message: '房间不存在' });
+  }
+  if (room.members[userId]) {
+    return res.json({ success: true, room: getRoomInfo(room.id), alreadyInRoom: true });
+  }
+  if (Object.keys(room.members).length >= 50) {
+    return res.json({ success: false, message: '房间已满（最多50人）' });
+  }
+  room.members[userId] = {
+    userId: userId,
+    username: username || '匿名修士',
+    merits: 0,
+    ws: null
+  };
+  room.lastActivity = Date.now();
+  resetRoomDestroyTimer(roomId.toUpperCase());
+  broadcastToRoom(room.id, {
+    type: 'member_joined',
+    userId: userId,
+    username: username || '匿名修士',
+    room: getRoomInfo(room.id)
+  });
+  res.json({ success: true, room: getRoomInfo(room.id) });
+});
+
+app.post('/api/room/leave', (req, res) => {
+  const { roomId, userId } = req.body;
+  if (!roomId || !userId) {
+    return res.json({ success: false, message: '缺少必要参数' });
+  }
+  const room = rooms[roomId.toUpperCase()];
+  if (!room || !room.members[userId]) {
+    return res.json({ success: false, message: '未在此房间中' });
+  }
+  const leavingMember = room.members[userId];
+  if (leavingMember.ws) {
+    leavingMember.ws.roomId = null;
+  }
+  delete room.members[userId];
+  room.lastActivity = Date.now();
+  if (Object.keys(room.members).length === 0) {
+    resetRoomDestroyTimer(room.id);
+  } else {
+    broadcastToRoom(room.id, {
+      type: 'member_left',
+      userId: userId,
+      username: leavingMember.username,
+      room: getRoomInfo(room.id)
+    });
+  }
+  res.json({ success: true });
+});
+
+app.get('/api/room/list', (req, res) => {
+  const roomList = Object.values(rooms).map(room => ({
+    id: room.id,
+    name: room.name,
+    memberCount: Object.keys(room.members).length,
+    totalMerits: room.totalMerits,
+    createdAt: room.createdAt
+  }));
+  roomList.sort((a, b) => b.memberCount - a.memberCount);
+  res.json({ success: true, rooms: roomList });
+});
+
+app.get('/api/room/info', (req, res) => {
+  const { roomId } = req.query;
+  if (!roomId) {
+    return res.json({ success: false, message: '缺少房间ID' });
+  }
+  const roomInfo = getRoomInfo(roomId.toUpperCase());
+  if (!roomInfo) {
+    return res.json({ success: false, message: '房间不存在' });
+  }
+  res.json({ success: true, room: roomInfo });
+});
+
+function broadcastToRoom(roomId, message) {
+  const room = rooms[roomId];
+  if (!room) return;
+  const msgStr = JSON.stringify(message);
+  Object.values(room.members).forEach(member => {
+    if (member.ws && member.ws.readyState === WebSocket.OPEN) {
+      member.ws.send(msgStr);
+    }
+  });
+}
+
+wss.on('connection', (ws) => {
+  ws.roomId = null;
+  ws.userId = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try {
+      msg = JSON.parse(raw);
+    } catch (e) {
+      return;
+    }
+
+    switch (msg.type) {
+      case 'join_room': {
+        const { roomId, userId, username } = msg;
+        const room = rooms[roomId];
+        if (!room) {
+          ws.send(JSON.stringify({ type: 'error', message: '房间不存在' }));
+          return;
+        }
+        if (ws.roomId && ws.roomId !== roomId) {
+          const oldRoom = rooms[ws.roomId];
+          if (oldRoom && oldRoom.members[ws.userId]) {
+            oldRoom.members[ws.userId].ws = null;
+          }
+        }
+        ws.roomId = roomId;
+        ws.userId = userId;
+        if (!room.members[userId]) {
+          room.members[userId] = {
+            userId: userId,
+            username: username || '匿名修士',
+            merits: 0,
+            ws: ws
+          };
+          if (Object.keys(room.members).length === 1) {
+            resetRoomDestroyTimer(roomId);
+          }
+        } else {
+          room.members[userId].ws = ws;
+        }
+        room.lastActivity = Date.now();
+        ws.send(JSON.stringify({
+          type: 'room_joined',
+          room: getRoomInfo(roomId)
+        }));
+        broadcastToRoom(roomId, {
+          type: 'member_joined',
+          userId: userId,
+          username: username || '匿名修士',
+          room: getRoomInfo(roomId)
+        });
+        break;
+      }
+
+      case 'knock': {
+        const { userId, username, combo } = msg;
+        const room = rooms[ws.roomId];
+        if (!room || !room.members[userId]) return;
+        
+        checkDailyReset();
+        
+        room.members[userId].merits += 1;
+        room.totalMerits += 1;
+        room.lastActivity = Date.now();
+        
+        data.totalMerits += 1;
+        data.todayMerits += 1;
+        
+        let userRank = data.rankings.find(r => r.userId === userId);
+        if (!userRank) {
+          userRank = {
+            userId: userId,
+            username: room.members[userId].username || '匿名修士',
+            merits: 0
+          };
+          data.rankings.push(userRank);
+        }
+        userRank.merits += 1;
+        if (room.members[userId].username && userRank.username === '匿名修士') {
+          userRank.username = room.members[userId].username;
+        }
+        
+        data.rankings.sort((a, b) => b.merits - a.merits);
+        data.rankings = data.rankings.slice(0, 100);
+        
+        const stats = getUserStats(userId);
+        stats.totalKnocks += 1;
+        
+        const now = new Date();
+        const hour = now.getHours();
+        if (hour >= 0 && hour < 5) {
+          stats.nightKnock = true;
+        }
+        if (hour >= 5 && hour < 7) {
+          stats.earlyKnock = true;
+        }
+        
+        if (combo && combo > stats.maxCombo) {
+          stats.maxCombo = combo;
+        }
+        
+        const newlyUnlocked = checkAchievements(userId, stats);
+        
+        saveData();
+        
+        broadcastToRoom(ws.roomId, {
+          type: 'member_knocked',
+          userId: userId,
+          username: room.members[userId].username,
+          merits: room.members[userId].merits,
+          combo: combo || 1,
+          totalMerits: data.totalMerits,
+          todayMerits: data.todayMerits,
+          newlyUnlockedAchievements: newlyUnlocked,
+          room: getRoomInfo(ws.roomId)
+        });
+        break;
+      }
+
+      case 'leave_room': {
+        const { userId } = msg;
+        const room = rooms[ws.roomId];
+        if (!room || !room.members[userId]) return;
+        const leavingMember = room.members[userId];
+        delete room.members[userId];
+        ws.roomId = null;
+        room.lastActivity = Date.now();
+        if (Object.keys(room.members).length === 0) {
+          resetRoomDestroyTimer(room.id);
+        } else {
+          broadcastToRoom(room.id, {
+            type: 'member_left',
+            userId: userId,
+            username: leavingMember.username,
+            room: getRoomInfo(room.id)
+          });
+        }
+        ws.send(JSON.stringify({ type: 'room_left' }));
+        break;
+      }
+    }
+  });
+
+  ws.on('close', () => {
+    if (ws.roomId) {
+      const room = rooms[ws.roomId];
+      if (room && room.members[ws.userId]) {
+        room.members[ws.userId].ws = null;
+      }
+    }
+  });
+});
+
 loadData();
 checkDailyReset();
 loadSutras();
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`赛博木鱼服务器运行在 http://localhost:${PORT}`);
 });

@@ -85,6 +85,7 @@
       </div>
 
       <div class="float-container" id="floatContainer"></div>
+      <div class="remote-float-container" id="remoteFloatContainer"></div>
 
       <p class="hint-text">点击木鱼，积攒功德</p>
       
@@ -215,6 +216,30 @@
           </div>
         </div>
       </div>
+      <div class="room-entry-box">
+        <button class="room-entry-btn" id="roomEntryBtn">
+          <span class="room-entry-icon">🏠</span>
+          <span class="room-entry-text">共修房间</span>
+        </button>
+      </div>
+      <div class="room-status-box" id="roomStatusBox" style="display: none;">
+        <div class="room-status-header">
+          <span class="room-status-icon">🏠</span>
+          <span class="room-status-name" id="roomStatusName">禅房</span>
+          <button class="room-leave-btn" id="roomLeaveBtn">退出</button>
+        </div>
+        <div class="room-status-info">
+          <div class="room-stat-item">
+            <span class="room-stat-label">房间功德</span>
+            <span class="room-stat-value" id="roomTotalMerits">0</span>
+          </div>
+          <div class="room-stat-item">
+            <span class="room-stat-label">在线修士</span>
+            <span class="room-stat-value" id="roomMemberCount">0</span>
+          </div>
+        </div>
+        <div class="room-ranking-list" id="roomRankingList"></div>
+      </div>
       <div class="combo-box">
         <div class="combo-label">连击</div>
         <div class="combo-value" id="comboValue">0</div>
@@ -229,6 +254,40 @@
     <p>© 2024 赛博木鱼 | 电子修行，功德无量</p>
   </footer>
 
+  <div class="room-modal" id="roomModal">
+    <div class="room-modal-content">
+      <div class="room-modal-header">
+        <h2 class="room-modal-title">
+          <span class="room-title-icon">🏠</span>
+          共修房间
+        </h2>
+        <button class="room-close-btn" id="roomCloseBtn">&times;</button>
+      </div>
+      <div class="room-modal-body">
+        <div class="room-action-panel">
+          <div class="room-create-section">
+            <h3 class="room-section-title">创建房间</h3>
+            <input type="text" class="room-input" id="roomNameInput" placeholder="房间名称（可选）" maxlength="20">
+            <button class="room-action-btn create-btn" id="roomCreateBtn">创建共修房</button>
+          </div>
+          <div class="room-divider">
+            <span class="room-divider-text">或</span>
+          </div>
+          <div class="room-join-section">
+            <h3 class="room-section-title">加入房间</h3>
+            <input type="text" class="room-input" id="roomIdInput" placeholder="输入房间ID" maxlength="6" style="text-transform: uppercase;">
+            <button class="room-action-btn join-btn" id="roomJoinBtn">加入共修</button>
+          </div>
+        </div>
+        <div class="room-list-section">
+          <h3 class="room-section-title">活跃房间</h3>
+          <div class="room-list" id="roomList">
+            <div class="room-list-loading">加载中...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="checkin-modal" id="checkinModal">
     <div class="checkin-modal-content">
       <div class="checkin-modal-header">

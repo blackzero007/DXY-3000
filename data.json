@@ -1,6 +1,6 @@
 {
-  "totalMerits": 4214,
-  "todayMerits": 3323,
+  "totalMerits": 4222,
+  "todayMerits": 3331,
   "lastResetDate": "Wed Jun 10 2026",
   "rankings": [
     {
@@ -22,6 +22,16 @@
       "userId": "test_user_achievements",
       "username": "成就测试用户",
       "merits": 115
+    },
+    {
+      "userId": "test_user_room_1",
+      "username": "测试修士甲",
+      "merits": 5
+    },
+    {
+      "userId": "test_user_room_2",
+      "username": "测试修士乙",
+      "merits": 3
     }
   ],
   "userCheckins": {
@@ -287,6 +297,46 @@
         "id": "first_checkin",
         "unlockedAt": "2026-06-09T18:00:13.993Z"
       }
+    ],
+    "veteran_user_1781029410329": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-09T18:23:30.574Z"
+      },
+      {
+        "id": "night_owl",
+        "unlockedAt": "2026-06-09T18:23:30.574Z"
+      },
+      {
+        "id": "combo_10",
+        "unlockedAt": "2026-06-09T18:23:30.602Z"
+      },
+      {
+        "id": "knock_100",
+        "unlockedAt": "2026-06-09T18:23:30.789Z"
+      },
+      {
+        "id": "first_checkin",
+        "unlockedAt": "2026-06-09T18:23:30.950Z"
+      }
+    ],
+    "user_hh9x8caza": [
+      {
+        "id": "first_checkin",
+        "unlockedAt": "2026-06-10T11:49:26.550Z"
+      }
+    ],
+    "test_user_room_1": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T12:45:48.964Z"
+      }
+    ],
+    "test_user_room_2": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T12:45:49.994Z"
+      }
     ]
   },
   "userStats": {
@@ -299,6 +349,46 @@
       "nightKnock": true,
       "earlyKnock": false,
       "streak": 1
+    },
+    "veteran_user_1781029410329": {
+      "totalKnocks": 201,
+      "maxCombo": 25,
+      "checkinDays": 1,
+      "streak": 1,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": true,
+      "earlyKnock": false
+    },
+    "user_hh9x8caza": {
+      "totalKnocks": 0,
+      "maxCombo": 0,
+      "checkinDays": 1,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_user_room_1": {
+      "totalKnocks": 6,
+      "maxCombo": 5,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_user_room_2": {
+      "totalKnocks": 4,
+      "maxCombo": 3,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
     }
   }
 }
