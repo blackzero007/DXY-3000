@@ -53,6 +53,22 @@ class CyberMuyu {
       }
     };
     
+    this.zenPlayerCtx = null;
+    this.zenMasterGain = null;
+    this.zenIsPlaying = false;
+    this.zenCurrentTrack = 0;
+    this.zenVolume = parseFloat(localStorage.getItem('zenMusicVolume') || '0.5');
+    this.zenActiveNodes = [];
+    this.zenLoopTimer = null;
+    this.zenVisualizerBars = [];
+    this.zenVisualizerTimer = null;
+    this.zenTracks = [
+      { name: '空山梵呗', desc: '宁静悠远的山谷回响', icon: '🏔️', duration: 16 },
+      { name: '清泉禅韵', desc: '泉水叮咚伴禅音', icon: '💧', duration: 20 },
+      { name: '暮鼓晨钟', desc: '寺院钟声荡涤心灵', icon: '🔔', duration: 18 },
+      { name: '莲华妙音', desc: '莲花绽放的空灵之音', icon: '🪷', duration: 22 }
+    ];
+
     this.init();
   }
 
@@ -72,6 +88,7 @@ class CyberMuyu {
     this.loadUserInventory();
     this.loadUserEquipment();
     this.loadAchievements();
+    this.initZenPlayer();
   }
 
   ensureUserId() {
@@ -1574,6 +1591,508 @@ class CyberMuyu {
       this.isShowingNotification = false;
       this.processNotificationQueue();
     }, 300);
+  }
+
+  initZenPlayer() {
+    this.zenToggleEl = document.getElementById('zenPlayerToggle');
+    this.zenPanelEl = document.getElementById('zenPlayerPanel');
+    this.zenCollapseBtn = document.getElementById('zenPlayerCollapseBtn');
+    this.zenPlayBtn = document.getElementById('zenPlayBtn');
+    this.zenPrevBtn = document.getElementById('zenPrevBtn');
+    this.zenNextBtn = document.getElementById('zenNextBtn');
+    this.zenTrackNameEl = document.getElementById('zenTrackName');
+    this.zenTrackDescEl = document.getElementById('zenTrackDesc');
+    this.zenVolumeSlider = document.getElementById('zenVolumeSlider');
+    this.zenVolumeValueEl = document.getElementById('zenVolumeValue');
+    this.zenVisualizerEl = document.getElementById('zenVisualizer');
+    this.zenTrackListEl = document.getElementById('zenTrackList');
+
+    if (!this.zenToggleEl) return;
+
+    this.zenToggleEl.addEventListener('click', () => this.toggleZenPanel());
+    this.zenCollapseBtn.addEventListener('click', () => this.closeZenPanel());
+    this.zenPlayBtn.addEventListener('click', () => this.toggleZenPlay());
+    this.zenPrevBtn.addEventListener('click', () => this.zenPrev());
+    this.zenNextBtn.addEventListener('click', () => this.zenNext());
+    this.zenVolumeSlider.addEventListener('input', (e) => {
+      this.zenVolume = parseInt(e.target.value) / 100;
+      this.zenVolumeValueEl.textContent = e.target.value + '%';
+      if (this.zenMasterGain) {
+        this.zenMasterGain.gain.setTargetAtTime(this.zenVolume * 0.6, this.zenPlayerCtx.currentTime, 0.05);
+      }
+      localStorage.setItem('zenMusicVolume', this.zenVolume.toString());
+    });
+
+    this.zenVolumeSlider.value = Math.round(this.zenVolume * 100);
+    this.zenVolumeValueEl.textContent = Math.round(this.zenVolume * 100) + '%';
+
+    this.zenCurrentTrack = parseInt(localStorage.getItem('zenMusicTrack') || '0');
+    if (this.zenCurrentTrack < 0 || this.zenCurrentTrack >= this.zenTracks.length) {
+      this.zenCurrentTrack = 0;
+    }
+
+    this.renderZenTrackList();
+    this.updateZenTrackInfo();
+    this.createZenVisualizer();
+
+    const wasPlaying = localStorage.getItem('zenMusicPlaying') === 'true';
+    if (wasPlaying) {
+      this.zenIsPlaying = true;
+      this.zenPlayBtn.textContent = '⏸';
+      this.zenPlayBtn.classList.add('playing');
+      this.zenToggleEl.classList.add('playing');
+      this.startZenVisualizer();
+      document.addEventListener('click', () => {
+        this.zenResumeAutoPlay();
+      }, { once: true });
+    }
+  }
+
+  zenResumeAutoPlay() {
+    if (this.zenIsPlaying && !this.zenPlayerCtx) {
+      this.zenPlayCurrentTrack();
+    }
+  }
+
+  toggleZenPanel() {
+    this.zenPanelEl.classList.toggle('open');
+  }
+
+  closeZenPanel() {
+    this.zenPanelEl.classList.remove('open');
+  }
+
+  toggleZenPlay() {
+    if (this.zenIsPlaying) {
+      this.zenPause();
+    } else {
+      this.zenPlayCurrentTrack();
+    }
+  }
+
+  zenPlayCurrentTrack() {
+    if (!this.zenPlayerCtx) {
+      this.zenPlayerCtx = new (window.AudioContext || window.webkitAudioContext)();
+      this.zenMasterGain = this.zenPlayerCtx.createGain();
+      this.zenMasterGain.gain.value = this.zenVolume * 0.6;
+      this.zenMasterGain.connect(this.zenPlayerCtx.destination);
+    }
+
+    if (this.zenPlayerCtx.state === 'suspended') {
+      this.zenPlayerCtx.resume();
+    }
+
+    this.zenStopActiveNodes();
+    this.zenIsPlaying = true;
+    this.zenPlayBtn.textContent = '⏸';
+    this.zenPlayBtn.classList.add('playing');
+    this.zenToggleEl.classList.add('playing');
+    localStorage.setItem('zenMusicPlaying', 'true');
+    this.startZenVisualizer();
+
+    const trackFn = [
+      () => this.zenTrack1_EmptyMountain(),
+      () => this.zenTrack2_SpringWater(),
+      () => this.zenTrack3_BellChime(),
+      () => this.zenTrack4_LotusBloom()
+    ];
+
+    const fn = trackFn[this.zenCurrentTrack % trackFn.length];
+    fn();
+  }
+
+  zenPause() {
+    this.zenStopActiveNodes();
+    this.zenIsPlaying = false;
+    this.zenPlayBtn.textContent = '▶';
+    this.zenPlayBtn.classList.remove('playing');
+    this.zenToggleEl.classList.remove('playing');
+    localStorage.setItem('zenMusicPlaying', 'false');
+    this.stopZenVisualizer();
+  }
+
+  zenStopActiveNodes() {
+    clearTimeout(this.zenLoopTimer);
+    this.zenActiveNodes.forEach(n => {
+      try { n.stop(); } catch(e) {}
+      try { n.disconnect(); } catch(e) {}
+    });
+    this.zenActiveNodes = [];
+  }
+
+  zenPrev() {
+    this.zenCurrentTrack = (this.zenCurrentTrack - 1 + this.zenTracks.length) % this.zenTracks.length;
+    localStorage.setItem('zenMusicTrack', this.zenCurrentTrack.toString());
+    this.updateZenTrackInfo();
+    this.renderZenTrackList();
+    if (this.zenIsPlaying) {
+      this.zenPlayCurrentTrack();
+    }
+  }
+
+  zenNext() {
+    this.zenCurrentTrack = (this.zenCurrentTrack + 1) % this.zenTracks.length;
+    localStorage.setItem('zenMusicTrack', this.zenCurrentTrack.toString());
+    this.updateZenTrackInfo();
+    this.renderZenTrackList();
+    if (this.zenIsPlaying) {
+      this.zenPlayCurrentTrack();
+    }
+  }
+
+  updateZenTrackInfo() {
+    const track = this.zenTracks[this.zenCurrentTrack];
+    this.zenTrackNameEl.textContent = track.name;
+    this.zenTrackDescEl.textContent = track.desc;
+  }
+
+  renderZenTrackList() {
+    if (!this.zenTrackListEl) return;
+    const html = this.zenTracks.map((t, i) => `
+      <div class="zen-track-item ${i === this.zenCurrentTrack ? 'active' : ''}" data-index="${i}">
+        <span class="zen-track-item-icon">${t.icon}</span>
+        <div class="zen-track-item-info">
+          <div class="zen-track-item-name">${t.name}</div>
+        </div>
+        <span class="zen-track-item-duration">${t.duration}s</span>
+      </div>
+    `).join('');
+    this.zenTrackListEl.innerHTML = html;
+    this.zenTrackListEl.querySelectorAll('.zen-track-item').forEach(el => {
+      el.addEventListener('click', () => {
+        this.zenCurrentTrack = parseInt(el.dataset.index);
+        localStorage.setItem('zenMusicTrack', this.zenCurrentTrack.toString());
+        this.updateZenTrackInfo();
+        this.renderZenTrackList();
+        if (this.zenIsPlaying) {
+          this.zenPlayCurrentTrack();
+        }
+      });
+    });
+  }
+
+  createZenVisualizer() {
+    if (!this.zenVisualizerEl) return;
+    this.zenVisualizerEl.innerHTML = '';
+    this.zenVisualizerBars = [];
+    for (let i = 0; i < 16; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'zen-visualizer-bar';
+      bar.style.height = '2px';
+      this.zenVisualizerEl.appendChild(bar);
+      this.zenVisualizerBars.push(bar);
+    }
+  }
+
+  startZenVisualizer() {
+    this.stopZenVisualizer();
+    const animate = () => {
+      this.zenVisualizerBars.forEach((bar, i) => {
+        const h = this.zenIsPlaying
+          ? Math.max(2, Math.random() * 28 + 4)
+          : 2;
+        bar.style.height = h + 'px';
+      });
+      this.zenVisualizerTimer = setTimeout(animate, 180);
+    };
+    animate();
+  }
+
+  stopZenVisualizer() {
+    clearTimeout(this.zenVisualizerTimer);
+    this.zenVisualizerBars.forEach(bar => {
+      bar.style.height = '2px';
+    });
+  }
+
+  zenScheduleLoop(duration, fn) {
+    this.zenLoopTimer = setTimeout(() => {
+      if (this.zenIsPlaying) fn();
+    }, duration * 1000);
+  }
+
+  zenTrack1_EmptyMountain() {
+    const ctx = this.zenPlayerCtx;
+    const now = ctx.currentTime;
+    const master = this.zenMasterGain;
+
+    const notes = [261.6, 293.7, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7];
+    const noteDur = 1.8;
+
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = now + i * noteDur;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.25, t + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.01, t + noteDur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t);
+      osc.stop(t + noteDur);
+      this.zenActiveNodes.push(osc);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq * 2.0;
+      gain2.gain.setValueAtTime(0, t);
+      gain2.gain.linearRampToValueAtTime(0.06, t + 0.1);
+      gain2.gain.exponentialRampToValueAtTime(0.001, t + noteDur * 0.6);
+      osc2.connect(gain2);
+      gain2.connect(master);
+      osc2.start(t);
+      osc2.stop(t + noteDur);
+      this.zenActiveNodes.push(osc2);
+    });
+
+    const padOsc = ctx.createOscillator();
+    const padGain = ctx.createGain();
+    const padFilter = ctx.createBiquadFilter();
+    padOsc.type = 'sine';
+    padOsc.frequency.value = 130.8;
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 300;
+    padGain.gain.setValueAtTime(0, now);
+    padGain.gain.linearRampToValueAtTime(0.12, now + 2);
+    padGain.gain.setValueAtTime(0.12, now + 12);
+    padGain.gain.exponentialRampToValueAtTime(0.001, now + 16);
+    padOsc.connect(padFilter);
+    padFilter.connect(padGain);
+    padGain.connect(master);
+    padOsc.start(now);
+    padOsc.stop(now + 16);
+    this.zenActiveNodes.push(padOsc);
+
+    const reverbOsc = ctx.createOscillator();
+    const reverbGain = ctx.createGain();
+    reverbOsc.type = 'triangle';
+    reverbOsc.frequency.value = 196.0;
+    reverbGain.gain.setValueAtTime(0, now);
+    reverbGain.gain.linearRampToValueAtTime(0.05, now + 3);
+    reverbGain.gain.setValueAtTime(0.05, now + 11);
+    reverbGain.gain.exponentialRampToValueAtTime(0.001, now + 16);
+    reverbOsc.connect(reverbGain);
+    reverbGain.connect(master);
+    reverbOsc.start(now);
+    reverbOsc.stop(now + 16);
+    this.zenActiveNodes.push(reverbOsc);
+
+    this.zenScheduleLoop(16, () => this.zenTrack1_EmptyMountain());
+  }
+
+  zenTrack2_SpringWater() {
+    const ctx = this.zenPlayerCtx;
+    const now = ctx.currentTime;
+    const master = this.zenMasterGain;
+
+    for (let i = 0; i < 24; i++) {
+      const t = now + i * 0.8;
+      const baseFreq = 800 + Math.random() * 1200;
+      const bufLen = Math.floor(ctx.sampleRate * 0.12);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let s = 0; s < bufLen; s++) {
+        data[s] = (Math.random() * 2 - 1) * (1 - s / bufLen);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = baseFreq;
+      bp.Q.value = 8;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(master);
+      src.start(t);
+      src.stop(t + 0.15);
+      this.zenActiveNodes.push(src);
+    }
+
+    const melody = [523.3, 587.3, 659.3, 523.3, 784.0, 659.3, 587.3, 523.3];
+    melody.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = now + i * 2.4;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.18, t + 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.01, t + 2.2);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t);
+      osc.stop(t + 2.4);
+      this.zenActiveNodes.push(osc);
+    });
+
+    const padOsc = ctx.createOscillator();
+    const padGain = ctx.createGain();
+    const padFilter = ctx.createBiquadFilter();
+    padOsc.type = 'sine';
+    padOsc.frequency.value = 196.0;
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 250;
+    padGain.gain.setValueAtTime(0, now);
+    padGain.gain.linearRampToValueAtTime(0.08, now + 2);
+    padGain.gain.setValueAtTime(0.08, now + 16);
+    padGain.gain.exponentialRampToValueAtTime(0.001, now + 20);
+    padOsc.connect(padFilter);
+    padFilter.connect(padGain);
+    padGain.connect(master);
+    padOsc.start(now);
+    padOsc.stop(now + 20);
+    this.zenActiveNodes.push(padOsc);
+
+    this.zenScheduleLoop(20, () => this.zenTrack2_SpringWater());
+  }
+
+  zenTrack3_BellChime() {
+    const ctx = this.zenPlayerCtx;
+    const now = ctx.currentTime;
+    const master = this.zenMasterGain;
+
+    const bellFreqs = [523.3, 659.3, 784.0, 1047];
+    const intervals = [0, 4, 7, 12];
+
+    intervals.forEach((offset, idx) => {
+      const t = now + offset;
+      const freq = bellFreqs[idx];
+
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, t);
+      osc1.frequency.exponentialRampToValueAtTime(freq * 0.98, t + 4);
+      gain1.gain.setValueAtTime(0.3, t);
+      gain1.gain.exponentialRampToValueAtTime(0.001, t + 4);
+      osc1.connect(gain1);
+      gain1.connect(master);
+      osc1.start(t);
+      osc1.stop(t + 4);
+      this.zenActiveNodes.push(osc1);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq * 2.76;
+      gain2.gain.setValueAtTime(0.08, t);
+      gain2.gain.exponentialRampToValueAtTime(0.001, t + 2.5);
+      osc2.connect(gain2);
+      gain2.connect(master);
+      osc2.start(t);
+      osc2.stop(t + 3);
+      this.zenActiveNodes.push(osc2);
+
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.type = 'sine';
+      osc3.frequency.value = freq * 5.4;
+      gain3.gain.setValueAtTime(0.03, t);
+      gain3.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      osc3.connect(gain3);
+      gain3.connect(master);
+      osc3.start(t);
+      osc3.stop(t + 2);
+      this.zenActiveNodes.push(osc3);
+    });
+
+    const drone = ctx.createOscillator();
+    const droneGain = ctx.createGain();
+    const droneFilter = ctx.createBiquadFilter();
+    drone.type = 'sine';
+    drone.frequency.value = 130.8;
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.value = 200;
+    droneGain.gain.setValueAtTime(0, now);
+    droneGain.gain.linearRampToValueAtTime(0.1, now + 2);
+    droneGain.gain.setValueAtTime(0.1, now + 14);
+    droneGain.gain.exponentialRampToValueAtTime(0.001, now + 18);
+    drone.connect(droneFilter);
+    droneFilter.connect(droneGain);
+    droneGain.connect(master);
+    drone.start(now);
+    drone.stop(now + 18);
+    this.zenActiveNodes.push(drone);
+
+    this.zenScheduleLoop(18, () => this.zenTrack3_BellChime());
+  }
+
+  zenTrack4_LotusBloom() {
+    const ctx = this.zenPlayerCtx;
+    const now = ctx.currentTime;
+    const master = this.zenMasterGain;
+
+    const padFreqs = [261.6, 329.6, 392.0];
+    padFreqs.forEach(freq => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      filter.type = 'lowpass';
+      filter.frequency.value = 400;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.1, now + 3);
+      gain.gain.setValueAtTime(0.1, now + 17);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 22);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      osc.stop(now + 22);
+      this.zenActiveNodes.push(osc);
+    });
+
+    const arpNotes = [523.3, 659.3, 784.0, 1047, 784.0, 659.3, 523.3, 659.3,
+                      784.0, 1047, 1318, 1047, 784.0, 659.3, 784.0, 1047];
+    arpNotes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = now + i * 1.35;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t);
+      osc.stop(t + 1.3);
+      this.zenActiveNodes.push(osc);
+    });
+
+    for (let i = 0; i < 8; i++) {
+      const t = now + 3 + i * 2.2;
+      const bufLen = Math.floor(ctx.sampleRate * 0.2);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let s = 0; s < bufLen; s++) {
+        d[s] = (Math.random() * 2 - 1) * (1 - s / bufLen) * 0.3;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2000 + i * 300;
+      bp.Q.value = 5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(master);
+      src.start(t);
+      src.stop(t + 0.25);
+      this.zenActiveNodes.push(src);
+    }
+
+    this.zenScheduleLoop(22, () => this.zenTrack4_LotusBloom());
   }
 }
 

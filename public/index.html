@@ -405,6 +405,34 @@
 
   <div class="achievement-notification-container" id="achievementNotificationContainer"></div>
 
+  <div class="zen-player" id="zenPlayer">
+    <div class="zen-player-toggle" id="zenPlayerToggle" title="背景音乐">
+      <span class="zen-toggle-icon" id="zenToggleIcon">🎵</span>
+    </div>
+    <div class="zen-player-panel" id="zenPlayerPanel">
+      <div class="zen-player-header">
+        <span class="zen-player-title">🎶 禅意梵音</span>
+        <button class="zen-player-collapse-btn" id="zenPlayerCollapseBtn" title="收起">✕</button>
+      </div>
+      <div class="zen-track-info">
+        <div class="zen-track-name" id="zenTrackName">空山梵呗</div>
+        <div class="zen-track-desc" id="zenTrackDesc">宁静悠远的山谷回响</div>
+      </div>
+      <div class="zen-visualizer" id="zenVisualizer"></div>
+      <div class="zen-player-controls">
+        <button class="zen-ctrl-btn" id="zenPrevBtn" title="上一曲">⏮</button>
+        <button class="zen-ctrl-btn zen-play-btn" id="zenPlayBtn" title="播放">▶</button>
+        <button class="zen-ctrl-btn" id="zenNextBtn" title="下一曲">⏭</button>
+      </div>
+      <div class="zen-volume-row">
+        <span class="zen-volume-icon">🔊</span>
+        <input type="range" class="zen-volume-slider" id="zenVolumeSlider" min="0" max="100" value="50">
+        <span class="zen-volume-value" id="zenVolumeValue">50%</span>
+      </div>
+      <div class="zen-track-list" id="zenTrackList"></div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
