@@ -726,6 +726,57 @@ body {
   100% { transform: translateY(-140px) scale(0.8); opacity: 0; }
 }
 
+.particle-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  height: 400px;
+  pointer-events: none;
+  z-index: 15;
+  overflow: visible;
+}
+
+.cyber-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+}
+
+.cyber-particle.color-pink {
+  background: #ff00ff;
+  box-shadow: 0 0 8px #ff00ff, 0 0 16px #ff00ff, 0 0 24px rgba(255, 0, 255, 0.5);
+}
+
+.cyber-particle.color-cyan {
+  background: #00ffff;
+  box-shadow: 0 0 8px #00ffff, 0 0 16px #00ffff, 0 0 24px rgba(0, 255, 255, 0.5);
+}
+
+.cyber-particle.color-purple {
+  background: #9d00ff;
+  box-shadow: 0 0 8px #9d00ff, 0 0 16px #9d00ff, 0 0 24px rgba(157, 0, 255, 0.5);
+}
+
+.cyber-particle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: inherit;
+  filter: blur(3px);
+  opacity: 0.6;
+}
+
 .user-profile-card {
   margin-top: 20px;
   width: 100%;

@@ -133,6 +133,7 @@ class CyberMuyu {
   cacheElements() {
     this.muyuEl = document.getElementById('muyu');
     this.stickContainer = document.getElementById('stickContainer');
+    this.particleContainer = document.getElementById('particleContainer');
     this.floatContainer = document.getElementById('floatContainer');
     this.totalMeritsEl = document.getElementById('totalMerits');
     this.todayMeritsEl = document.getElementById('todayMerits');
@@ -1172,11 +1173,81 @@ class CyberMuyu {
   playHitAnimation() {
     this.muyuEl.classList.add('hitting');
     this.stickContainer.classList.add('hitting');
+    this.createParticleExplosion();
     
     setTimeout(() => {
       this.muyuEl.classList.remove('hitting');
       this.stickContainer.classList.remove('hitting');
     }, 100);
+  }
+
+  createParticleExplosion() {
+    if (!this.particleContainer) return;
+    
+    const colorHex = {
+      'color-pink': '#ff00ff',
+      'color-cyan': '#00ffff',
+      'color-purple': '#9d00ff'
+    };
+    const colorKeys = Object.keys(colorHex);
+    const particleCount = Math.floor(Math.random() * 8) + 8;
+    const trailLength = 5;
+    
+    for (let i = 0; i < particleCount; i++) {
+      const colorKey = colorKeys[Math.floor(Math.random() * colorKeys.length)];
+      const color = colorHex[colorKey];
+      const baseSize = Math.random() * 10 + 5;
+      const angle = (Math.PI * 2 / particleCount) * i + (Math.random() - 0.5) * 0.5;
+      const distance = Math.random() * 90 + 60;
+      const duration = 300;
+      
+      for (let t = 0; t < trailLength; t++) {
+        const particle = document.createElement('div');
+        particle.className = 'cyber-particle ' + colorKey;
+        
+        const sizeRatio = 1 - (t / trailLength) * 0.7;
+        const size = baseSize * sizeRatio;
+        const delay = t * 15;
+        const opacityBase = 1 - (t / trailLength) * 0.6;
+        
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+        particle.style.opacity = '0';
+        
+        this.particleContainer.appendChild(particle);
+        
+        let startTime = null;
+        const animate = (timestamp) => {
+          if (!startTime) startTime = timestamp;
+          const elapsed = timestamp - startTime - delay;
+          
+          if (elapsed < 0) {
+            requestAnimationFrame(animate);
+            return;
+          }
+          
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          
+          const currentDistance = distance * eased;
+          const x = Math.cos(angle) * currentDistance;
+          const y = Math.sin(angle) * currentDistance;
+          const opacity = opacityBase * (1 - progress);
+          const scale = 1 - progress * 0.5;
+          
+          particle.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale})`;
+          particle.style.opacity = Math.max(0, opacity);
+          
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            particle.remove();
+          }
+        };
+        
+        requestAnimationFrame(animate);
+      }
+    }
   }
 
   showFloatText(amount = 1, multiplier = 1.0, isCrit = false, comboMultiplier = 1.0) {
