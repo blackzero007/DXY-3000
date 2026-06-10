@@ -77,6 +77,7 @@ class CyberMuyu {
     this.currentFortune = null;
     this.fortuneTypes = [];
     this.isFortuneAnimating = false;
+    this.meritFractionAccumulator = 0;
 
     this.init();
   }
@@ -500,7 +501,12 @@ class CyberMuyu {
     this.playHitAnimation();
     
     const multiplier = this.currentFortune ? this.currentFortune.multiplier : 1.0;
-    const earnedMerits = Math.max(1, Math.round(1 * multiplier));
+    const SCALE = 10000;
+    const rawAddScaled = Math.round(1 * multiplier * SCALE);
+    const currentScaled = Math.round(this.meritFractionAccumulator * SCALE);
+    const totalScaled = currentScaled + rawAddScaled;
+    const earnedMerits = Math.floor(totalScaled / SCALE);
+    this.meritFractionAccumulator = (totalScaled - earnedMerits * SCALE) / SCALE;
     this.showFloatText(earnedMerits, multiplier);
     
     this.rotateSutra();
@@ -543,7 +549,11 @@ class CyberMuyu {
       multiplierTag = `<span class="float-multiplier ${multiClass}">${multiText}</span>`;
     }
     
-    floatText.innerHTML = `+${amount} 功德${multiplierTag}`;
+    if (amount === 0) {
+      floatText.innerHTML = `<span style="opacity:0.6">心念微动</span>${multiplierTag}`;
+    } else {
+      floatText.innerHTML = `+${amount} 功德${multiplierTag}`;
+    }
     
     const x = Math.random() * 100 - 50;
     const y = Math.random() * 30 - 15;
@@ -774,6 +784,13 @@ class CyberMuyu {
       const data = await response.json();
       
       if (data.success) {
+        const lastReset = localStorage.getItem('cyberMuyuLastResetDate');
+        const today = new Date().toDateString();
+        if (lastReset !== today) {
+          this.meritFractionAccumulator = 0;
+          localStorage.setItem('cyberMuyuLastResetDate', today);
+        }
+        
         this.hasDrawnFortuneToday = data.hasDrawn;
         this.currentFortune = data.fortune;
         this.fortuneTypes = data.fortuneTypes || [];
@@ -2190,7 +2207,11 @@ class CyberMuyu {
     }
     
     const comboText = combo && combo > 1 ? ` x${combo}` : '';
-    floatText.innerHTML = `${this.escapeHtml(username)} +${earnedMerits}${comboText}${multiTag}`;
+    if (earnedMerits === 0) {
+      floatText.innerHTML = `${this.escapeHtml(username)} <span style="opacity:0.6">心念微动</span>${comboText}${multiTag}`;
+    } else {
+      floatText.innerHTML = `${this.escapeHtml(username)} +${earnedMerits}${comboText}${multiTag}`;
+    }
     const x = Math.random() * 160 - 80;
     const y = Math.random() * 60 - 30;
     floatText.style.left = `calc(50% + ${x}px)`;

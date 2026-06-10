@@ -27,7 +27,8 @@ let data = {
   userEquipment: {},
   userAchievements: {},
   userStats: {},
-  userDailyFortunes: {}
+  userDailyFortunes: {},
+  meritFractionAccumulator: {}
 };
 
 const FORTUNE_TYPES = [
@@ -175,6 +176,9 @@ function loadData() {
   if (!data.userDailyFortunes) {
     data.userDailyFortunes = {};
   }
+  if (!data.meritFractionAccumulator) {
+    data.meritFractionAccumulator = {};
+  }
   initShopItems();
 }
 
@@ -193,6 +197,7 @@ function checkDailyReset() {
     data.rankings = [];
     data.lastResetDate = today;
     clearDailyFortunes();
+    data.meritFractionAccumulator = {};
     saveData();
   }
 }
@@ -204,6 +209,16 @@ function clearDailyFortunes() {
       delete data.userDailyFortunes[userId];
     }
   });
+}
+
+function calculateEarnedMerits(userId, multiplier, baseMerit = 1) {
+  const SCALE = 10000;
+  const rawAddScaled = Math.round(baseMerit * multiplier * SCALE);
+  const currentScaled = Math.round((data.meritFractionAccumulator[userId] || 0) * SCALE);
+  const totalScaled = currentScaled + rawAddScaled;
+  const earned = Math.floor(totalScaled / SCALE);
+  data.meritFractionAccumulator[userId] = (totalScaled - earned * SCALE) / SCALE;
+  return earned;
 }
 
 function getUserFortune(userId) {
@@ -335,7 +350,7 @@ app.post('/api/knock', (req, res) => {
   const fortune = getUserFortune(uid);
   const multiplier = fortune ? fortune.multiplier : 1.0;
   const baseMerit = 1;
-  const earnedMerits = Math.max(1, Math.round(baseMerit * multiplier));
+  const earnedMerits = calculateEarnedMerits(uid, multiplier, baseMerit);
   
   data.totalMerits += earnedMerits;
   data.todayMerits += earnedMerits;
@@ -1602,7 +1617,7 @@ wss.on('connection', (ws) => {
         const fortune = getUserFortune(userId);
         const multiplier = fortune ? fortune.multiplier : 1.0;
         const baseMerit = 1;
-        const earnedMerits = Math.max(1, Math.round(baseMerit * multiplier));
+        const earnedMerits = calculateEarnedMerits(userId, multiplier, baseMerit);
         
         room.members[userId].merits += earnedMerits;
         room.totalMerits += earnedMerits;

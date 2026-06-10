@@ -1,6 +1,6 @@
 {
-  "totalMerits": 4242,
-  "todayMerits": 3351,
+  "totalMerits": 4437,
+  "todayMerits": 3546,
   "lastResetDate": "Wed Jun 10 2026",
   "rankings": [
     {
@@ -29,8 +29,58 @@
       "merits": 15
     },
     {
+      "userId": "test_great",
+      "username": "匿名修士",
+      "merits": 15
+    },
+    {
+      "userId": "test_good",
+      "username": "匿名修士",
+      "merits": 12
+    },
+    {
+      "userId": "test_fix_small_001",
+      "username": "匿名修士",
+      "merits": 11
+    },
+    {
+      "userId": "test_fix_bad_001",
+      "username": "匿名修士",
+      "merits": 11
+    },
+    {
+      "userId": "test_fix_great_001",
+      "username": "匿名修士",
+      "merits": 11
+    },
+    {
+      "userId": "test_fix_good_001",
+      "username": "匿名修士",
+      "merits": 11
+    },
+    {
+      "userId": "test_bad_dist",
+      "username": "匿名修士",
+      "merits": 10
+    },
+    {
+      "userId": "test_middle",
+      "username": "匿名修士",
+      "merits": 10
+    },
+    {
+      "userId": "test_small",
+      "username": "匿名修士",
+      "merits": 8
+    },
+    {
       "userId": "test_user_room_1",
       "username": "测试修士甲",
+      "merits": 5
+    },
+    {
+      "userId": "test_bad",
+      "username": "匿名修士",
       "merits": 5
     },
     {
@@ -383,6 +433,66 @@
         "id": "first_knock",
         "unlockedAt": "2026-06-10T13:35:43.788Z"
       }
+    ],
+    "test_fix_small_001": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:12:09.745Z"
+      }
+    ],
+    "test_fix_bad_001": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:12:09.778Z"
+      }
+    ],
+    "test_fix_great_001": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:12:09.830Z"
+      }
+    ],
+    "test_fix_good_001": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:12:09.873Z"
+      }
+    ],
+    "test_bad_dist": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:12:09.918Z"
+      }
+    ],
+    "test_small": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:15:12.308Z"
+      }
+    ],
+    "test_bad": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:15:14.897Z"
+      }
+    ],
+    "test_great": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:15:17.472Z"
+      }
+    ],
+    "test_good": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:15:20.057Z"
+      }
+    ],
+    "test_middle": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T14:20:20.954Z"
+      }
     ]
   },
   "userStats": {
@@ -465,6 +575,106 @@
       "titleCount": 0,
       "nightKnock": false,
       "earlyKnock": false
+    },
+    "test_fix_small_001": {
+      "totalKnocks": 12,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_fix_bad_001": {
+      "totalKnocks": 12,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_fix_great_001": {
+      "totalKnocks": 12,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_fix_good_001": {
+      "totalKnocks": 12,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_bad_dist": {
+      "totalKnocks": 11,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_small": {
+      "totalKnocks": 31,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_bad": {
+      "totalKnocks": 31,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_great": {
+      "totalKnocks": 32,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_good": {
+      "totalKnocks": 32,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_middle": {
+      "totalKnocks": 21,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
     }
   },
   "userDailyFortunes": {
@@ -494,6 +704,63 @@
       "icon": "🌿",
       "color": "#87ceeb",
       "drawnAt": "2026-06-10T13:36:46.537Z"
+    },
+    "test_small": {
+      "date": "2026-06-10",
+      "fortuneId": "small",
+      "fortuneName": "小吉",
+      "multiplier": 0.8,
+      "icon": "🌿",
+      "color": "#87ceeb",
+      "drawnAt": "2026-06-10T14:26:54.506Z"
+    },
+    "test_bad": {
+      "date": "2026-06-10",
+      "fortuneId": "bad",
+      "fortuneName": "凶",
+      "multiplier": 0.5,
+      "icon": "💀",
+      "color": "#dc143c",
+      "drawnAt": "2026-06-10T14:26:57.095Z"
+    },
+    "test_great": {
+      "date": "2026-06-10",
+      "fortuneId": "great",
+      "fortuneName": "大吉",
+      "multiplier": 1.5,
+      "icon": "🌟",
+      "color": "#ffd700",
+      "drawnAt": "2026-06-10T14:26:59.684Z"
+    },
+    "test_good": {
+      "date": "2026-06-10",
+      "fortuneId": "good",
+      "fortuneName": "吉",
+      "multiplier": 1.2,
+      "icon": "🍀",
+      "color": "#ff8c00",
+      "drawnAt": "2026-06-10T14:27:02.273Z"
+    },
+    "test_middle": {
+      "date": "2026-06-10",
+      "fortuneId": "middle",
+      "fortuneName": "中吉",
+      "multiplier": 1,
+      "icon": "🙏",
+      "color": "#00ced1",
+      "drawnAt": "2026-06-10T14:27:04.878Z"
     }
+  },
+  "meritFractionAccumulator": {
+    "test_fix_small_001": 0,
+    "test_fix_bad_001": 0,
+    "test_fix_great_001": 0,
+    "test_fix_good_001": 0,
+    "test_bad_dist": 0,
+    "test_small": 0,
+    "test_bad": 0,
+    "test_great": 0,
+    "test_good": 0,
+    "test_middle": 0
   }
 }
