@@ -53,11 +53,16 @@ class CyberMuyu {
       }
     };
     
+    this.currentSoundStyle = localStorage.getItem('cyberMuyuSoundStyle') || 'wood';
+    this.knockVolume = parseFloat(localStorage.getItem('cyberMuyuKnockVolume') || '0.7');
+    this.bgmVolume = parseFloat(localStorage.getItem('cyberMuyuBgmVolume') || '0.5');
+    this.knockMasterGain = null;
+
     this.zenPlayerCtx = null;
     this.zenMasterGain = null;
     this.zenIsPlaying = false;
     this.zenCurrentTrack = 0;
-    this.zenVolume = parseFloat(localStorage.getItem('zenMusicVolume') || '0.5');
+    this.zenVolume = this.bgmVolume;
     this.zenActiveNodes = [];
     this.zenLoopTimer = null;
     this.zenVisualizerBars = [];
@@ -235,6 +240,15 @@ class CyberMuyu {
     
     this.userRank = null;
     this.sharePosterGenerated = false;
+
+    this.settingsEntryBtn = document.getElementById('settingsEntryBtn');
+    this.settingsModal = document.getElementById('settingsModal');
+    this.settingsCloseBtn = document.getElementById('settingsCloseBtn');
+    this.soundStyleList = document.getElementById('soundStyleList');
+    this.knockVolumeSlider = document.getElementById('knockVolumeSlider');
+    this.knockVolumeValue = document.getElementById('knockVolumeValue');
+    this.bgmVolumeSlider = document.getElementById('bgmVolumeSlider');
+    this.bgmVolumeValue = document.getElementById('bgmVolumeValue');
   }
 
   bindEvents() {
@@ -299,6 +313,8 @@ class CyberMuyu {
           this.closeAchievementWall();
         } else if (this.shareModal && this.shareModal.classList.contains('active')) {
           this.closeShareModal();
+        } else if (this.settingsModal && this.settingsModal.classList.contains('active')) {
+          this.closeSettingsModal();
         }
       }
     });
@@ -456,72 +472,221 @@ class CyberMuyu {
     if (this.downloadImageBtn) {
       this.downloadImageBtn.addEventListener('click', () => this.downloadShareImage());
     }
+
+    if (this.settingsEntryBtn) {
+      this.settingsEntryBtn.addEventListener('click', () => this.openSettingsModal());
+    }
+    if (this.settingsCloseBtn) {
+      this.settingsCloseBtn.addEventListener('click', () => this.closeSettingsModal());
+    }
+    if (this.settingsModal) {
+      this.settingsModal.addEventListener('click', (e) => {
+        if (e.target === this.settingsModal) {
+          this.closeSettingsModal();
+        }
+      });
+    }
+    if (this.soundStyleList) {
+      this.soundStyleList.querySelectorAll('.sound-style-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const style = item.dataset.style;
+          this.changeSoundStyle(style);
+        });
+      });
+    }
+    if (this.knockVolumeSlider) {
+      this.knockVolumeSlider.addEventListener('input', (e) => {
+        this.knockVolume = parseInt(e.target.value) / 100;
+        this.knockVolumeValue.textContent = e.target.value + '%';
+        if (this.knockMasterGain) {
+          this.knockMasterGain.gain.setTargetAtTime(this.knockVolume, this.audioContext.currentTime, 0.05);
+        }
+        localStorage.setItem('cyberMuyuKnockVolume', this.knockVolume.toString());
+      });
+    }
+    if (this.bgmVolumeSlider) {
+      this.bgmVolumeSlider.addEventListener('input', (e) => {
+        this.bgmVolume = parseInt(e.target.value) / 100;
+        this.bgmVolumeValue.textContent = e.target.value + '%';
+        this.zenVolume = this.bgmVolume;
+        if (this.zenMasterGain) {
+          this.zenMasterGain.gain.setTargetAtTime(this.bgmVolume * 0.6, this.zenPlayerCtx.currentTime, 0.05);
+        }
+        localStorage.setItem('cyberMuyuBgmVolume', this.bgmVolume.toString());
+        localStorage.setItem('zenMusicVolume', this.bgmVolume.toString());
+      });
+    }
   }
 
   initAudio() {
     if (!this.audioContext) {
       this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      this.knockMasterGain = this.audioContext.createGain();
+      this.knockMasterGain.gain.value = this.knockVolume;
+      this.knockMasterGain.connect(this.audioContext.destination);
+    }
+    if (this.audioContext.state === 'suspended') {
+      this.audioContext.resume();
     }
   }
 
   playKnockSound() {
     this.initAudio();
     const ctx = this.audioContext;
-    
+    const masterGain = this.knockMasterGain;
     const now = ctx.currentTime;
-    
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(200, now);
-    osc1.frequency.exponentialRampToValueAtTime(80, now + 0.15);
-    
-    gain1.gain.setValueAtTime(0.5, now);
-    gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-    
-    osc1.start(now);
-    osc1.stop(now + 0.3);
-    
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(150, now);
-    osc2.frequency.exponentialRampToValueAtTime(60, now + 0.2);
-    
-    gain2.gain.setValueAtTime(0.3, now);
-    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-    
-    osc2.start(now);
-    osc2.stop(now + 0.25);
-    
-    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
-    const noiseData = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseData.length; i++) {
-      noiseData[i] = (Math.random() * 2 - 1) * 0.1;
+    const style = this.currentSoundStyle;
+
+    if (style === 'wood') {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(220, now);
+      osc1.frequency.exponentialRampToValueAtTime(90, now + 0.18);
+      gain1.gain.setValueAtTime(0.6, now);
+      gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      osc1.start(now);
+      osc1.stop(now + 0.35);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(160, now);
+      osc2.frequency.exponentialRampToValueAtTime(70, now + 0.22);
+      gain2.gain.setValueAtTime(0.35, now);
+      gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+      osc2.start(now);
+      osc2.stop(now + 0.28);
+
+      const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseData.length; i++) {
+        noiseData[i] = (Math.random() * 2 - 1) * 0.15;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseGain = ctx.createGain();
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'lowpass';
+      noiseFilter.frequency.value = 800;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noiseGain.gain.setValueAtTime(0.25, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      noise.start(now);
+      noise.stop(now + 0.12);
+    } else if (style === 'metal') {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.type = 'square';
+      osc1.frequency.setValueAtTime(800, now);
+      osc1.frequency.exponentialRampToValueAtTime(400, now + 0.25);
+      gain1.gain.setValueAtTime(0.35, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc1.start(now);
+      osc1.stop(now + 0.45);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(1200, now);
+      osc2.frequency.exponentialRampToValueAtTime(600, now + 0.2);
+      gain2.gain.setValueAtTime(0.25, now);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc2.start(now);
+      osc2.stop(now + 0.4);
+
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.connect(gain3);
+      gain3.connect(masterGain);
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(1800, now);
+      osc3.frequency.exponentialRampToValueAtTime(900, now + 0.15);
+      gain3.gain.setValueAtTime(0.15, now);
+      gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc3.start(now);
+      osc3.stop(now + 0.3);
+
+      const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseData.length; i++) {
+        noiseData[i] = (Math.random() * 2 - 1) * 0.08;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseGain = ctx.createGain();
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'highpass';
+      noiseFilter.frequency.value = 2000;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noiseGain.gain.setValueAtTime(0.15, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      noise.start(now);
+      noise.stop(now + 0.08);
+    } else if (style === 'synth') {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      const filter1 = ctx.createBiquadFilter();
+      filter1.type = 'lowpass';
+      filter1.frequency.value = 1500;
+      osc1.connect(filter1);
+      filter1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(440, now);
+      osc1.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+      gain1.gain.setValueAtTime(0.4, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc1.start(now);
+      osc1.stop(now + 0.3);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(660, now);
+      osc2.frequency.exponentialRampToValueAtTime(330, now + 0.1);
+      gain2.gain.setValueAtTime(0.2, now);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc2.start(now);
+      osc2.stop(now + 0.2);
+
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.connect(gain3);
+      gain3.connect(masterGain);
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(880, now);
+      osc3.frequency.exponentialRampToValueAtTime(1760, now + 0.08);
+      osc3.frequency.exponentialRampToValueAtTime(440, now + 0.2);
+      gain3.gain.setValueAtTime(0.15, now);
+      gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc3.start(now);
+      osc3.stop(now + 0.25);
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter1.frequency);
+      lfo.type = 'sine';
+      lfo.frequency.value = 15;
+      lfoGain.gain.value = 500;
+      lfo.start(now);
+      lfo.stop(now + 0.2);
     }
-    
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
-    const noiseGain = ctx.createGain();
-    const noiseFilter = ctx.createBiquadFilter();
-    noiseFilter.type = 'lowpass';
-    noiseFilter.frequency.value = 1000;
-    
-    noise.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
-    
-    noiseGain.gain.setValueAtTime(0.2, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-    
-    noise.start(now);
-    noise.stop(now + 0.1);
   }
 
   getComboMultiplier() {
@@ -547,46 +712,163 @@ class CyberMuyu {
   playCritSound() {
     this.initAudio();
     const ctx = this.audioContext;
+    const masterGain = this.knockMasterGain;
     const now = ctx.currentTime;
+    const style = this.currentSoundStyle;
 
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.type = 'square';
-    osc1.frequency.setValueAtTime(400, now);
-    osc1.frequency.exponentialRampToValueAtTime(800, now + 0.1);
-    gain1.gain.setValueAtTime(0.4, now);
-    gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-    osc1.start(now);
-    osc1.stop(now + 0.4);
+    if (style === 'wood') {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(300, now);
+      osc1.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+      osc1.frequency.exponentialRampToValueAtTime(200, now + 0.5);
+      gain1.gain.setValueAtTime(0.6, now);
+      gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+      osc1.start(now);
+      osc1.stop(now + 0.55);
 
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(600, now);
-    osc2.frequency.exponentialRampToValueAtTime(1200, now + 0.15);
-    gain2.gain.setValueAtTime(0.3, now);
-    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-    osc2.start(now);
-    osc2.stop(now + 0.35);
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(450, now);
+      osc2.frequency.exponentialRampToValueAtTime(900, now + 0.12);
+      gain2.gain.setValueAtTime(0.4, now);
+      gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+      osc2.start(now);
+      osc2.stop(now + 0.45);
 
-    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
-    const noiseData = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseData.length; i++) {
-      noiseData[i] = (Math.random() * 2 - 1) * 0.15;
+      const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseData.length; i++) {
+        noiseData[i] = (Math.random() * 2 - 1) * 0.2;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseGain = ctx.createGain();
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'lowpass';
+      noiseFilter.frequency.value = 1000;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noiseGain.gain.setValueAtTime(0.3, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      noise.start(now);
+      noise.stop(now + 0.2);
+    } else if (style === 'metal') {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.type = 'square';
+      osc1.frequency.setValueAtTime(600, now);
+      osc1.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+      osc1.frequency.exponentialRampToValueAtTime(400, now + 0.5);
+      gain1.gain.setValueAtTime(0.45, now);
+      gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+      osc1.start(now);
+      osc1.stop(now + 0.6);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(900, now);
+      osc2.frequency.exponentialRampToValueAtTime(1800, now + 0.08);
+      gain2.gain.setValueAtTime(0.35, now);
+      gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+      osc2.start(now);
+      osc2.stop(now + 0.5);
+
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.connect(gain3);
+      gain3.connect(masterGain);
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(1500, now);
+      osc3.frequency.exponentialRampToValueAtTime(3000, now + 0.06);
+      gain3.gain.setValueAtTime(0.2, now);
+      gain3.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+      osc3.start(now);
+      osc3.stop(now + 0.4);
+
+      const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseData.length; i++) {
+        noiseData[i] = (Math.random() * 2 - 1) * 0.12;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseGain = ctx.createGain();
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'highpass';
+      noiseFilter.frequency.value = 2500;
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noiseGain.gain.setValueAtTime(0.2, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      noise.start(now);
+      noise.stop(now + 0.12);
+    } else if (style === 'synth') {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      const filter1 = ctx.createBiquadFilter();
+      filter1.type = 'lowpass';
+      filter1.frequency.value = 2000;
+      osc1.connect(filter1);
+      filter1.connect(gain1);
+      gain1.connect(masterGain);
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(500, now);
+      osc1.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+      osc1.frequency.exponentialRampToValueAtTime(250, now + 0.4);
+      gain1.gain.setValueAtTime(0.5, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc1.start(now);
+      osc1.stop(now + 0.5);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(masterGain);
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(750, now);
+      osc2.frequency.exponentialRampToValueAtTime(1500, now + 0.08);
+      gain2.gain.setValueAtTime(0.3, now);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc2.start(now);
+      osc2.stop(now + 0.35);
+
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.connect(gain3);
+      gain3.connect(masterGain);
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(1000, now);
+      osc3.frequency.exponentialRampToValueAtTime(2000, now + 0.05);
+      osc3.frequency.exponentialRampToValueAtTime(500, now + 0.3);
+      gain3.gain.setValueAtTime(0.25, now);
+      gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc3.start(now);
+      osc3.stop(now + 0.4);
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter1.frequency);
+      lfo.type = 'sine';
+      lfo.frequency.value = 20;
+      lfoGain.gain.value = 800;
+      lfo.start(now);
+      lfo.stop(now + 0.3);
     }
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer;
-    const noiseGain = ctx.createGain();
-    noise.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
-    noiseGain.gain.setValueAtTime(0.25, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    noise.start(now);
-    noise.stop(now + 0.15);
   }
 
   hit() {
@@ -2399,6 +2681,59 @@ class CyberMuyu {
     setTimeout(() => {
       this.muyuEl.classList.remove('remote-hitting');
     }, 150);
+  }
+
+  openSettingsModal() {
+    if (!this.settingsModal) return;
+    this.initSettingsUI();
+    this.settingsModal.classList.add('active');
+  }
+
+  closeSettingsModal() {
+    if (!this.settingsModal) return;
+    this.settingsModal.classList.remove('active');
+  }
+
+  initSettingsUI() {
+    if (this.soundStyleList) {
+      const items = this.soundStyleList.querySelectorAll('.sound-style-item');
+      items.forEach(item => {
+        if (item.dataset.style === this.currentSoundStyle) {
+          item.classList.add('active');
+        } else {
+          item.classList.remove('active');
+        }
+      });
+    }
+    if (this.knockVolumeSlider) {
+      this.knockVolumeSlider.value = Math.round(this.knockVolume * 100);
+    }
+    if (this.knockVolumeValue) {
+      this.knockVolumeValue.textContent = Math.round(this.knockVolume * 100) + '%';
+    }
+    if (this.bgmVolumeSlider) {
+      this.bgmVolumeSlider.value = Math.round(this.bgmVolume * 100);
+    }
+    if (this.bgmVolumeValue) {
+      this.bgmVolumeValue.textContent = Math.round(this.bgmVolume * 100) + '%';
+    }
+  }
+
+  changeSoundStyle(style) {
+    if (!style || style === this.currentSoundStyle) return;
+    this.currentSoundStyle = style;
+    localStorage.setItem('cyberMuyuSoundStyle', style);
+    if (this.soundStyleList) {
+      const items = this.soundStyleList.querySelectorAll('.sound-style-item');
+      items.forEach(item => {
+        if (item.dataset.style === style) {
+          item.classList.add('active');
+        } else {
+          item.classList.remove('active');
+        }
+      });
+    }
+    this.playKnockSound();
   }
 
   initZenPlayer() {

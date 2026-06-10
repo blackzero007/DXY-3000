@@ -251,6 +251,12 @@
           <span class="room-entry-text">共修房间</span>
         </button>
       </div>
+      <div class="settings-entry-box">
+        <button class="settings-entry-btn" id="settingsEntryBtn">
+          <span class="settings-entry-icon">⚙️</span>
+          <span class="settings-entry-text">音效设置</span>
+        </button>
+      </div>
       <div class="room-status-box" id="roomStatusBox" style="display: none;">
         <div class="room-status-header">
           <span class="room-status-icon">🏠</span>
@@ -613,6 +619,69 @@
         </div>
         <div class="share-copy-tip" id="shareCopyTip" style="display: none;">
           ✓ 已复制到剪贴板
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-modal" id="settingsModal">
+    <div class="settings-modal-content">
+      <div class="settings-modal-header">
+        <h2 class="settings-modal-title">
+          <span class="settings-title-icon">⚙️</span>
+          音效设置
+        </h2>
+        <button class="settings-close-btn" id="settingsCloseBtn">&times;</button>
+      </div>
+      <div class="settings-modal-body">
+        <div class="settings-section">
+          <h3 class="settings-section-title">
+            <span class="settings-section-icon">🔊</span>
+            敲击音效风格
+          </h3>
+          <div class="sound-style-list" id="soundStyleList">
+            <div class="sound-style-item active" data-style="wood">
+              <div class="sound-style-icon">🪵</div>
+              <div class="sound-style-name">原木声</div>
+              <div class="sound-style-desc">温润醇厚的传统木鱼声</div>
+            </div>
+            <div class="sound-style-item" data-style="metal">
+              <div class="sound-style-icon">🔔</div>
+              <div class="sound-style-name">金属声</div>
+              <div class="sound-style-desc">清脆响亮的金属敲击声</div>
+            </div>
+            <div class="sound-style-item" data-style="synth">
+              <div class="sound-style-icon">🎛️</div>
+              <div class="sound-style-name">电子合成声</div>
+              <div class="sound-style-desc">科幻未来的电子合成音</div>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3 class="settings-section-title">
+            <span class="settings-section-icon">🎵</span>
+            全局音量控制
+          </h3>
+          <div class="volume-control-group">
+            <div class="volume-control-row">
+              <span class="volume-label">敲击音效</span>
+              <div class="volume-control-wrapper">
+                <span class="volume-icon-min">🔈</span>
+                <input type="range" class="volume-slider" id="knockVolumeSlider" min="0" max="100" value="70">
+                <span class="volume-icon-max">🔊</span>
+              </div>
+              <span class="volume-value" id="knockVolumeValue">70%</span>
+            </div>
+            <div class="volume-control-row">
+              <span class="volume-label">背景音乐</span>
+              <div class="volume-control-wrapper">
+                <span class="volume-icon-min">🔈</span>
+                <input type="range" class="volume-slider" id="bgmVolumeSlider" min="0" max="100" value="50">
+                <span class="volume-icon-max">🔊</span>
+              </div>
+              <span class="volume-value" id="bgmVolumeValue">50%</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
