@@ -732,6 +732,9 @@ class CyberMuyu {
       this.totalMerits = data.totalMerits;
       this.todayMerits = data.todayMerits;
       this.userMerits = data.userMerits;
+      if (data.rank) {
+        this.userRank = data.rank;
+      }
       this.updateUserMerits();
       localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
       this.updateStatsDisplay();
@@ -1181,7 +1184,14 @@ class CyberMuyu {
         this.updateCheckinButtonState();
         this.renderCalendar();
         
-        this.userMerits += data.totalReward;
+        if (data.userMerits !== undefined) {
+          this.userMerits = data.userMerits;
+        } else {
+          this.userMerits += data.totalReward;
+        }
+        if (data.rank) {
+          this.userRank = data.rank;
+        }
         this.updateUserMerits();
         localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
         
