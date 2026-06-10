@@ -2793,7 +2793,6 @@ class CyberMuyu {
     const width = canvas.width;
     const height = canvas.height;
     
-    this.addRoundRectPolyfill(ctx);
     ctx.clearRect(0, 0, width, height);
     
     this.drawShareBackground(ctx, width, height);
@@ -2802,69 +2801,35 @@ class CyberMuyu {
     this.drawShareHeader(ctx, width);
     this.drawShareUserInfo(ctx, width);
     this.drawShareStats(ctx, width);
+    this.drawShareQRCode(ctx, width, height);
     this.drawShareFooter(ctx, width, height);
-    
-    await this.drawShareQRCode(ctx, width, height);
-  }
-
-  addRoundRectPolyfill(ctx) {
-    if (typeof ctx.roundRect !== 'function') {
-      ctx.roundRect = function(x, y, w, h, r) {
-        if (typeof r === 'number') r = [r, r, r, r];
-        else if (Array.isArray(r) && r.length === 1) r = [r[0], r[0], r[0], r[0]];
-        else if (Array.isArray(r) && r.length === 2) r = [r[0], r[1], r[0], r[1]];
-        const [tl, tr, br, bl] = r;
-        ctx.beginPath();
-        ctx.moveTo(x + tl, y);
-        ctx.lineTo(x + w - tr, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
-        ctx.lineTo(x + w, y + h - br);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
-        ctx.lineTo(x + bl, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
-        ctx.lineTo(x, y + tl);
-        ctx.quadraticCurveTo(x, y, x + tl, y);
-        ctx.closePath();
-        return ctx;
-      };
-    }
   }
 
   drawShareBackground(ctx, width, height) {
     const gradient = ctx.createLinearGradient(0, 0, width, height);
     gradient.addColorStop(0, '#0a0a1a');
-    gradient.addColorStop(0.3, '#120a28');
     gradient.addColorStop(0.5, '#0d0d2b');
-    gradient.addColorStop(0.7, '#0a1a28');
     gradient.addColorStop(1, '#0a0a1a');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
     
-    const cornerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 400);
-    cornerGradient.addColorStop(0, 'rgba(157, 0, 255, 0.25)');
-    cornerGradient.addColorStop(0.5, 'rgba(255, 0, 255, 0.12)');
+    const cornerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 300);
+    cornerGradient.addColorStop(0, 'rgba(255, 0, 255, 0.15)');
     cornerGradient.addColorStop(1, 'transparent');
     ctx.fillStyle = cornerGradient;
     ctx.fillRect(0, 0, width, height);
     
-    const cornerGradient2 = ctx.createRadialGradient(width, height, 0, width, height, 400);
-    cornerGradient2.addColorStop(0, 'rgba(0, 255, 255, 0.2)');
-    cornerGradient2.addColorStop(0.5, 'rgba(0, 136, 255, 0.1)');
+    const cornerGradient2 = ctx.createRadialGradient(width, height, 0, width, height, 300);
+    cornerGradient2.addColorStop(0, 'rgba(0, 255, 255, 0.15)');
     cornerGradient2.addColorStop(1, 'transparent');
     ctx.fillStyle = cornerGradient2;
-    ctx.fillRect(0, 0, width, height);
-
-    const cornerGradient3 = ctx.createRadialGradient(width, 0, 0, width, 0, 350);
-    cornerGradient3.addColorStop(0, 'rgba(255, 255, 0, 0.08)');
-    cornerGradient3.addColorStop(1, 'transparent');
-    ctx.fillStyle = cornerGradient3;
     ctx.fillRect(0, 0, width, height);
   }
 
   drawShareGrid(ctx, width, height) {
-    ctx.strokeStyle = 'rgba(157, 0, 255, 0.06)';
+    ctx.strokeStyle = 'rgba(255, 0, 255, 0.05)';
     ctx.lineWidth = 1;
-    const gridSize = 35;
+    const gridSize = 40;
     
     for (let x = 0; x < width; x += gridSize) {
       ctx.beginPath();
@@ -2873,94 +2838,29 @@ class CyberMuyu {
       ctx.stroke();
     }
     
-    ctx.strokeStyle = 'rgba(0, 255, 255, 0.06)';
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.05)';
     for (let y = 0; y < height; y += gridSize) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
       ctx.stroke();
     }
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 0, 0.04)';
-    ctx.lineWidth = 1;
-    const diagSize = 70;
-    for (let d = -height; d < width + height; d += diagSize) {
-      ctx.beginPath();
-      ctx.moveTo(d, 0);
-      ctx.lineTo(d + height, height);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
   drawShareGlowEffects(ctx, width, height) {
     ctx.save();
     
-    const gradient1 = ctx.createRadialGradient(width / 2, 140, 0, width / 2, 140, 220);
-    gradient1.addColorStop(0, 'rgba(255, 0, 255, 0.25)');
-    gradient1.addColorStop(0.6, 'rgba(157, 0, 255, 0.1)');
+    const gradient1 = ctx.createRadialGradient(width / 2, 150, 0, width / 2, 150, 200);
+    gradient1.addColorStop(0, 'rgba(255, 0, 255, 0.2)');
     gradient1.addColorStop(1, 'transparent');
     ctx.fillStyle = gradient1;
-    ctx.fillRect(0, 0, width, 400);
+    ctx.fillRect(0, 0, width, 350);
     
-    const gradient2 = ctx.createRadialGradient(width / 2, height - 220, 0, width / 2, height - 220, 280);
-    gradient2.addColorStop(0, 'rgba(0, 255, 255, 0.2)');
-    gradient2.addColorStop(0.6, 'rgba(0, 136, 255, 0.08)');
+    const gradient2 = ctx.createRadialGradient(width / 2, height - 200, 0, width / 2, height - 200, 250);
+    gradient2.addColorStop(0, 'rgba(0, 255, 255, 0.15)');
     gradient2.addColorStop(1, 'transparent');
     ctx.fillStyle = gradient2;
-    ctx.fillRect(0, height - 500, width, 500);
-
-    ctx.strokeStyle = 'rgba(255, 0, 255, 0.25)';
-    ctx.lineWidth = 2;
-    ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(0, 12);
-    ctx.lineTo(width, 12);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(0, 255, 255, 0.25)';
-    ctx.shadowColor = '#00ffff';
-    ctx.beginPath();
-    ctx.moveTo(0, height - 12);
-    ctx.lineTo(width, height - 12);
-    ctx.stroke();
-
-    const cornerLen = 60;
-    const cornerOffset = 25;
-    ctx.lineWidth = 3;
-    
-    ctx.strokeStyle = '#ff00ff';
-    ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 12;
-    
-    ctx.beginPath();
-    ctx.moveTo(cornerOffset, cornerOffset + cornerLen);
-    ctx.lineTo(cornerOffset, cornerOffset);
-    ctx.lineTo(cornerOffset + cornerLen, cornerOffset);
-    ctx.stroke();
-    
-    ctx.beginPath();
-    ctx.moveTo(width - cornerOffset - cornerLen, cornerOffset);
-    ctx.lineTo(width - cornerOffset, cornerOffset);
-    ctx.lineTo(width - cornerOffset, cornerOffset + cornerLen);
-    ctx.stroke();
-    
-    ctx.strokeStyle = '#00ffff';
-    ctx.shadowColor = '#00ffff';
-    
-    ctx.beginPath();
-    ctx.moveTo(cornerOffset, height - cornerOffset - cornerLen);
-    ctx.lineTo(cornerOffset, height - cornerOffset);
-    ctx.lineTo(cornerOffset + cornerLen, height - cornerOffset);
-    ctx.stroke();
-    
-    ctx.beginPath();
-    ctx.moveTo(width - cornerOffset - cornerLen, height - cornerOffset);
-    ctx.lineTo(width - cornerOffset, height - cornerOffset);
-    ctx.lineTo(width - cornerOffset, height - cornerOffset - cornerLen);
-    ctx.stroke();
+    ctx.fillRect(0, height - 450, width, 450);
     
     ctx.restore();
   }
@@ -2968,64 +2868,36 @@ class CyberMuyu {
   drawShareHeader(ctx, width) {
     ctx.save();
     
-    const centerX = width / 2;
-    const baseY = 50;
-
     ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 10;
-    ctx.font = '36px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('☯', centerX, baseY);
-    
-    ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 20;
     ctx.strokeStyle = '#ff00ff';
     ctx.lineWidth = 2;
     
-    const barWidth = 70;
-    const barY = baseY + 30;
+    const barWidth = 80;
+    const barY = 60;
+    const centerX = width / 2;
     
     ctx.beginPath();
-    ctx.moveTo(centerX - barWidth - 70, barY);
-    ctx.lineTo(centerX - 50, barY);
-    ctx.lineTo(centerX - 50, barY - 8);
+    ctx.moveTo(centerX - barWidth - 60, barY);
+    ctx.lineTo(centerX - 60, barY);
     ctx.stroke();
     
-    ctx.shadowColor = '#00ffff';
-    ctx.strokeStyle = '#00ffff';
     ctx.beginPath();
-    ctx.moveTo(centerX + 50, barY - 8);
-    ctx.lineTo(centerX + 50, barY);
-    ctx.lineTo(centerX + barWidth + 70, barY);
+    ctx.moveTo(centerX + 60, barY);
+    ctx.lineTo(centerX + barWidth + 60, barY);
     ctx.stroke();
     
-    ctx.shadowColor = '#ff00ff';
     ctx.shadowBlur = 30;
-    const titleGrad = ctx.createLinearGradient(centerX - 150, 0, centerX + 150, 0);
-    titleGrad.addColorStop(0, '#ff00ff');
-    titleGrad.addColorStop(0.5, '#ffffff');
-    titleGrad.addColorStop(1, '#00ffff');
-    ctx.fillStyle = titleGrad;
-    ctx.font = 'bold 38px "Microsoft YaHei", "PingFang SC", sans-serif';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('赛博木鱼', centerX, barY + 42);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 36px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('赛博木鱼', centerX, 70);
     
     ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 15;
     ctx.fillStyle = '#00ffff';
-    ctx.font = 'bold 15px "Courier New", monospace';
-    const subY = barY + 70;
-    ctx.fillText('◆ CYBER MUYU · 电子修行 ◆', centerX, subY);
-    
-    ctx.strokeStyle = 'rgba(255, 255, 0, 0.4)';
-    ctx.lineWidth = 1;
-    ctx.shadowBlur = 6;
-    ctx.shadowColor = '#ffff00';
-    ctx.beginPath();
-    ctx.moveTo(60, subY + 28);
-    ctx.lineTo(width - 60, subY + 28);
-    ctx.stroke();
+    ctx.font = '16px "Courier New", monospace';
+    ctx.fillText('CYBER MUYU · 电子修行', centerX, 100);
     
     ctx.restore();
   }
@@ -3067,224 +2939,91 @@ class CyberMuyu {
     const centerX = width / 2;
     const startY = 280;
     
-    const cardWidth = 280;
-    const cardHeight = 135;
+    ctx.shadowColor = '#00ffff';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
+    ctx.lineWidth = 1;
+    
+    const cardWidth = 240;
+    const cardHeight = 120;
     const cardX = centerX - cardWidth / 2;
     const cardY = startY;
     
-    ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 20;
-    ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
-    ctx.lineWidth = 2;
-    
     ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 18);
+    ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 15);
     ctx.stroke();
     
-    const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardHeight);
-    cardGrad.addColorStop(0, 'rgba(0, 255, 255, 0.12)');
-    cardGrad.addColorStop(0.5, 'rgba(0, 255, 255, 0.04)');
-    cardGrad.addColorStop(1, 'rgba(0, 136, 255, 0.1)');
-    ctx.fillStyle = cardGrad;
+    ctx.fillStyle = 'rgba(0, 255, 255, 0.05)';
     ctx.fill();
-
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255, 255, 0, 0.2)';
-    ctx.shadowColor = '#ffff00';
-    ctx.shadowBlur = 5;
-    ctx.beginPath();
-    ctx.roundRect(cardX + 6, cardY + 6, cardWidth - 12, cardHeight - 12, 14);
-    ctx.stroke();
     
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = '#00ffff';
+    ctx.shadowBlur = 8;
     ctx.fillStyle = '#00ffff';
     ctx.font = '16px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⚡ 功德圆满 ⚡', centerX, cardY + 36);
+    ctx.fillText('功德圆满', centerX, cardY + 35);
     
     ctx.shadowColor = '#ffff00';
-    ctx.shadowBlur = 25;
-    const meritGrad = ctx.createLinearGradient(centerX - 100, 0, centerX + 100, 0);
-    meritGrad.addColorStop(0, '#ffd700');
-    meritGrad.addColorStop(0.5, '#ffff00');
-    meritGrad.addColorStop(1, '#ff6347');
-    ctx.fillStyle = meritGrad;
-    ctx.font = 'bold 48px "Courier New", monospace';
-    ctx.fillText(this.userMerits.toLocaleString(), centerX, cardY + 88);
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = '#ffff00';
+    ctx.font = 'bold 42px "Courier New", monospace';
+    ctx.fillText(this.userMerits.toLocaleString(), centerX, cardY + 80);
     
     ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.fillStyle = '#ff00ff';
-    ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
-    ctx.fillText('◆ 功 德 ◆', centerX, cardY + 115);
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
+    ctx.fillText('功德', centerX, cardY + 105);
     
-    const rankY = startY + 175;
+    const rankY = startY + 160;
     
     ctx.shadowColor = '#ffd700';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.fillStyle = '#ffd700';
-    ctx.font = 'bold 26px "Microsoft YaHei", sans-serif';
+    ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     
     const rankText = this.userRank ? `第 ${this.userRank} 名` : '修行中';
-    ctx.fillText(rankText, centerX - 95, rankY + 32);
+    ctx.fillText(rankText, centerX - 80, rankY + 30);
     
-    ctx.fillStyle = '#bbb';
-    ctx.shadowBlur = 0;
-    ctx.font = '13px "Microsoft YaHei", sans-serif';
-    ctx.fillText('今日排行', centerX - 95, rankY + 58);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
+    ctx.fillText('今日排行', centerX - 80, rankY + 55);
     
     ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.fillStyle = '#00ffff';
-    ctx.font = 'bold 26px "Microsoft YaHei", sans-serif';
+    ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
     
     const today = new Date();
     const dateStr = `${today.getMonth() + 1}月${today.getDate()}日`;
-    ctx.fillText(dateStr, centerX + 95, rankY + 32);
+    ctx.fillText(dateStr, centerX + 80, rankY + 30);
     
-    ctx.fillStyle = '#bbb';
-    ctx.shadowBlur = 0;
-    ctx.font = '13px "Microsoft YaHei", sans-serif';
-    ctx.fillText('修行日期', centerX + 95, rankY + 58);
-
-    ctx.strokeStyle = 'rgba(255, 0, 255, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 3;
-    ctx.beginPath();
-    ctx.moveTo(centerX, rankY);
-    ctx.lineTo(centerX, rankY + 70);
-    ctx.stroke();
+    ctx.fillStyle = '#aaa';
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
+    ctx.fillText('修行日期', centerX + 80, rankY + 55);
     
     ctx.restore();
   }
 
-  async drawShareQRCode(ctx, width, height) {
+  drawShareQRCode(ctx, width, height) {
     ctx.save();
     
-    const qrSize = 170;
+    const qrSize = 180;
     const qrX = (width - qrSize) / 2;
-    const qrY = height - 310;
-
-    const qrUrl = window.location.href;
-
+    const qrY = height - 320;
+    
     ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = 15;
     ctx.strokeStyle = '#00ffff';
     ctx.lineWidth = 2;
     
-    const padding = 12;
-    ctx.beginPath();
-    ctx.roundRect(qrX - padding, qrY - padding, qrSize + padding * 2, qrSize + padding * 2, 12);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 0, 255, 0.4)';
-    ctx.lineWidth = 1;
-    ctx.shadowBlur = 8;
-    ctx.shadowColor = '#ff00ff';
-    ctx.beginPath();
-    ctx.roundRect(qrX - padding + 4, qrY - padding + 4, qrSize + padding * 2 - 8, qrSize + padding * 2 - 8, 9);
-    ctx.stroke();
-
-    const realQRSuccess = await this.drawRealQRCode(ctx, qrUrl, qrX, qrY, qrSize);
-    if (!realQRSuccess) {
-      this.drawFallbackQRCode(ctx, qrX, qrY, qrSize);
-    }
+    const padding = 10;
+    ctx.strokeRect(qrX - padding, qrY - padding, qrSize + padding * 2, qrSize + padding * 2);
     
-    ctx.restore();
-  }
-
-  async drawRealQRCode(ctx, qrUrl, qrX, qrY, qrSize) {
-    try {
-      const apiBase = 'https://api.qrserver.com/v1/create-qr-code/';
-      const encodedUrl = encodeURIComponent(qrUrl);
-      const imgSrc = `${apiBase}?size=${qrSize}x${qrSize}&data=${encodedUrl}&bgcolor=0a0a1a&color=ffffff&margin=0`;
-      
-      await new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          try {
-            ctx.save();
-            ctx.shadowBlur = 0;
-            ctx.fillStyle = '#0a0a1a';
-            ctx.fillRect(qrX, qrY, qrSize, qrSize);
-            ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
-            ctx.restore();
-
-            const logoSize = 34;
-            const logoX = qrX + (qrSize - logoSize) / 2;
-            const logoY = qrY + (qrSize - logoSize) / 2;
-
-            ctx.save();
-            ctx.shadowColor = '#ff00ff';
-            ctx.shadowBlur = 15;
-            ctx.fillStyle = '#0a0a1a';
-            ctx.beginPath();
-            ctx.roundRect(logoX - 4, logoY - 4, logoSize + 8, logoSize + 8, 6);
-            ctx.fill();
-
-            ctx.strokeStyle = '#ff00ff';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            const lg = ctx.createLinearGradient(logoX, logoY, logoX + logoSize, logoY + logoSize);
-            lg.addColorStop(0, '#ff00ff');
-            lg.addColorStop(1, '#00ffff');
-            ctx.fillStyle = lg;
-            ctx.shadowBlur = 8;
-            ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('禅', logoX + logoSize / 2, logoY + logoSize / 2 + 1);
-            ctx.restore();
-
-            this.drawQRBottomText(ctx, qrY, qrSize);
-            resolve();
-          } catch (e) {
-            reject(e);
-          }
-        };
-        img.onerror = () => reject(new Error('QR image load failed'));
-        img.src = imgSrc;
-      });
-      return true;
-    } catch (e) {
-      console.warn('使用真实二维码失败，回退到装饰二维码:', e);
-      return false;
-    }
-  }
-
-  drawQRBottomText(ctx, qrY, qrSize) {
-    ctx.save();
-    const width = ctx.canvas.width;
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = '#ff00ff';
-    const lg = ctx.createLinearGradient(width / 2 - 120, 0, width / 2 + 120, 0);
-    lg.addColorStop(0, '#ff00ff');
-    lg.addColorStop(1, '#00ffff');
-    ctx.fillStyle = lg;
-    ctx.font = 'bold 15px "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('◆ 扫码体验 · 功德无量 ◆', width / 2, qrY + qrSize + 45);
+    ctx.shadowBlur = 0;
     
-    ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = '#00ffff';
-    ctx.font = 'bold 12px "Courier New", monospace';
-    ctx.fillText('CYBER MUYU v1.0', width / 2, qrY + qrSize + 68);
-    ctx.restore();
-  }
-
-  drawFallbackQRCode(ctx, qrX, qrY, qrSize) {
-    const qrData = this.generateDecorativeQRCodeData();
+    const qrData = this.generateSimpleQRCodeData();
     const cellSize = qrSize / qrData.size;
-    
-    ctx.fillStyle = '#0a0a1a';
-    ctx.fillRect(qrX, qrY, qrSize, qrSize);
     
     for (let row = 0; row < qrData.size; row++) {
       for (let col = 0; col < qrData.size; col++) {
@@ -3292,40 +3031,44 @@ class CyberMuyu {
           ctx.fillStyle = '#fff';
           ctx.shadowColor = '#00ffff';
           ctx.shadowBlur = 3;
-          ctx.fillRect(qrX + col * cellSize, qrY + row * cellSize, cellSize - 0.5, cellSize - 0.5);
+          ctx.fillRect(qrX + col * cellSize, qrY + row * cellSize, cellSize, cellSize);
         }
       }
     }
     
-    const logoSize = 34;
+    ctx.shadowBlur = 0;
+    const logoSize = 30;
     const logoX = qrX + (qrSize - logoSize) / 2;
     const logoY = qrY + (qrSize - logoSize) / 2;
     
-    ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 15;
     ctx.fillStyle = '#0a0a1a';
-    ctx.beginPath();
-    ctx.roundRect(logoX - 4, logoY - 4, logoSize + 8, logoSize + 8, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#ff00ff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const lg = ctx.createLinearGradient(logoX, logoY, logoX + logoSize, logoY + logoSize);
-    lg.addColorStop(0, '#ff00ff');
-    lg.addColorStop(1, '#00ffff');
-    ctx.fillStyle = lg;
-    ctx.shadowBlur = 8;
-    ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+    ctx.fillRect(logoX - 2, logoY - 2, logoSize + 4, logoSize + 4);
+    
+    ctx.fillStyle = '#ff00ff';
+    ctx.shadowColor = '#ff00ff';
+    ctx.shadowBlur = 5;
+    ctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('禅', logoX + logoSize / 2, logoY + logoSize / 2 + 1);
-
-    this.drawQRBottomText(ctx, qrY, qrSize);
+    ctx.fillText('禅', logoX + logoSize / 2, logoY + logoSize / 2 + 7);
+    
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#ff00ff';
+    ctx.fillStyle = '#ff00ff';
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('扫码体验赛博木鱼', width / 2, qrY + qrSize + 40);
+    
+    ctx.shadowColor = '#00ffff';
+    ctx.shadowBlur = 5;
+    ctx.fillStyle = '#00ffff';
+    ctx.font = '12px "Courier New", monospace';
+    ctx.fillText('CYBER MUYU', width / 2, qrY + qrSize + 60);
+    
+    ctx.restore();
   }
 
-  generateDecorativeQRCodeData() {
-    const size = 25;
+  generateSimpleQRCodeData() {
+    const size = 21;
     const data = [];
     
     for (let i = 0; i < size; i++) {
@@ -3335,34 +3078,26 @@ class CyberMuyu {
       }
     }
     
-    const drawFinder = (row, col) => {
+    const drawFinderPattern = (row, col) => {
       for (let r = 0; r < 7; r++) {
         for (let c = 0; c < 7; c++) {
-          const outer = r === 0 || r === 6 || c === 0 || c === 6;
-          const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          if (outer || inner) data[row + r][col + c] = true;
+          const isOuter = r === 0 || r === 6 || c === 0 || c === 6;
+          const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          if (isOuter || isInner) {
+            data[row + r][col + c] = true;
+          }
         }
       }
     };
     
-    drawFinder(0, 0);
-    drawFinder(0, size - 7);
-    drawFinder(size - 7, 0);
+    drawFinderPattern(0, 0);
+    drawFinderPattern(0, size - 7);
+    drawFinderPattern(size - 7, 0);
     
-    const drawSmallFinder = (row, col) => {
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const outer = r === 0 || r === 4 || c === 0 || c === 4;
-          const inner = r === 2 && c === 2;
-          if (outer || inner) data[row + r][col + c] = true;
-        }
-      }
-    };
-    drawSmallFinder(size - 7, size - 7);
+    const seed = this.userId ? this.userId.length * 13 + this.userMerits : 12345;
     
-    const seed = (this.userId ? this.userId.length * 13 : 0) + this.userMerits * 7 + Date.now() % 1000;
-    const pseudoRnd = (n) => {
-      let x = Math.sin(n * 999 + seed) * 43758.5453;
+    const pseudoRandom = (n) => {
+      let x = Math.sin(n + seed) * 10000;
       return x - Math.floor(x);
     };
     
@@ -3371,10 +3106,10 @@ class CyberMuyu {
         if (row < 8 && col < 8) continue;
         if (row < 8 && col > size - 9) continue;
         if (row > size - 9 && col < 8) continue;
-        if (row > size - 8 && col > size - 8) continue;
+        
         if (row === 6 || col === 6) continue;
         
-        if (pseudoRnd(row * size + col) > 0.48) {
+        if (pseudoRandom(row * size + col) > 0.5) {
           data[row][col] = true;
         }
       }
@@ -3392,48 +3127,27 @@ class CyberMuyu {
     ctx.save();
     
     const centerX = width / 2;
-    const footerY = height - 55;
+    const footerY = height - 60;
     
-    const lineGrad = ctx.createLinearGradient(50, 0, width - 50, 0);
-    lineGrad.addColorStop(0, 'transparent');
-    lineGrad.addColorStop(0.2, 'rgba(255, 0, 255, 0.6)');
-    lineGrad.addColorStop(0.5, 'rgba(0, 255, 255, 0.6)');
-    lineGrad.addColorStop(0.8, 'rgba(255, 0, 255, 0.6)');
-    lineGrad.addColorStop(1, 'transparent');
-    ctx.strokeStyle = lineGrad;
+    ctx.strokeStyle = 'rgba(255, 0, 255, 0.3)';
     ctx.lineWidth = 1;
-    ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 6;
     ctx.beginPath();
-    ctx.moveTo(50, footerY - 22);
-    ctx.lineTo(width - 50, footerY - 22);
+    ctx.moveTo(50, footerY - 20);
+    ctx.lineTo(width - 50, footerY - 20);
     ctx.stroke();
-
-    const y = (footerY - 22) - 12;
-    ctx.fillStyle = '#ffff00';
-    ctx.shadowColor = '#ffff00';
-    ctx.shadowBlur = 5;
-    ctx.font = '10px sans-serif';
-    ctx.fillText('◆', 70, y + 4);
-    ctx.fillText('◆', width - 70, y + 4);
     
     ctx.shadowColor = '#ff00ff';
-    ctx.shadowBlur = 12;
-    const textGrad = ctx.createLinearGradient(centerX - 120, 0, centerX + 120, 0);
-    textGrad.addColorStop(0, '#ff00ff');
-    textGrad.addColorStop(0.5, '#ffffff');
-    textGrad.addColorStop(1, '#00ffff');
-    ctx.fillStyle = textGrad;
-    ctx.font = 'bold 15px "Microsoft YaHei", sans-serif';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#ff00ff';
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('电子修行 · 功德无量 · 禅心永存', centerX, footerY);
+    ctx.fillText('电子修行 · 功德无量', centerX, footerY);
     
     ctx.shadowColor = '#00ffff';
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 5;
     ctx.fillStyle = '#00ffff';
     ctx.font = '11px "Courier New", monospace';
-    const year = new Date().getFullYear();
-    ctx.fillText(`© ${year} CYBER MUYU · Powered by CyberZen`, centerX, footerY + 26);
+    ctx.fillText('© 2024 CYBER MUYU', centerX, footerY + 25);
     
     ctx.restore();
   }
@@ -3443,69 +3157,34 @@ class CyberMuyu {
     
     try {
       const canvas = this.shareCanvas;
-      
-      const copyUsingBlob = () => new Promise((resolve, reject) => {
-        canvas.toBlob(async (blob) => {
-          if (!blob) { reject(new Error('blob is null')); return; }
-          try {
-            if (navigator.clipboard && window.ClipboardItem) {
-              await navigator.clipboard.write([
-                new ClipboardItem({ 'image/png': blob })
-              ]);
-              resolve(true);
-            } else {
-              reject(new Error('Clipboard API not available'));
-            }
-          } catch (err) {
-            reject(err);
-          }
-        }, 'image/png');
-      });
-
-      try {
-        await copyUsingBlob();
-        this.showCopyTip();
-        return;
-      } catch (blobErr) {
-        console.warn('Clipboard API方式失败，尝试回退:', blobErr);
-      }
-
-      try {
-        const dataUrl = canvas.toDataURL('image/png');
-        if (window.ClipboardItem && navigator.clipboard) {
-          const byteString = atob(dataUrl.split(',')[1]);
-          const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
-          const ab = new ArrayBuffer(byteString.length);
-          const ia = new Uint8Array(ab);
-          for (let i = 0; i < byteString.length; i++) {
-            ia[i] = byteString.charCodeAt(i);
-          }
-          const blob = new Blob([ab], { type: mimeString });
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      canvas.toBlob(async (blob) => {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]);
           this.showCopyTip();
-          return;
+        } catch (err) {
+          try {
+            const dataUrl = canvas.toDataURL('image/png');
+            const img = new Image();
+            img.src = dataUrl;
+            this.showCopyTip();
+          } catch (e) {
+            alert('复制失败，请长按图片保存');
+          }
         }
-        alert('当前浏览器不支持一键复制，请长按海报图片保存到相册');
-      } catch (e) {
-        console.error('复制失败:', e);
-        alert('复制失败，请长按海报图片保存到相册');
-      }
+      }, 'image/png');
     } catch (e) {
-      console.error('复制异常:', e);
-      alert('复制失败，请长按海报图片保存到相册');
+      alert('复制失败，请长按图片保存');
     }
   }
 
   showCopyTip() {
     if (this.shareCopyTip) {
       this.shareCopyTip.style.display = 'block';
-      const tip = this.shareCopyTip;
-      tip.style.animation = 'none';
-      tip.offsetHeight;
-      tip.style.animation = '';
       setTimeout(() => {
-        tip.style.display = 'none';
-      }, 2200);
+        this.shareCopyTip.style.display = 'none';
+      }, 2000);
     }
   }
 
@@ -3515,47 +3194,31 @@ class CyberMuyu {
     try {
       const dataUrl = this.shareCanvas.toDataURL('image/png');
       const link = document.createElement('a');
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
-      link.download = `赛博木鱼功德海报_${dateStr}_${this.userMerits}功德.png`;
+      link.download = `赛博木鱼功德_${Date.now()}.png`;
       link.href = dataUrl;
-      document.body.appendChild(link);
       link.click();
-      setTimeout(() => {
-        document.body.removeChild(link);
-      }, 100);
     } catch (e) {
-      console.error('保存失败:', e);
-      alert('保存失败，请长按海报图片保存到相册');
+      alert('保存失败，请长按图片保存');
     }
   }
 
   async loadUserRank() {
-    if (!this.userId) {
-      this.userRank = null;
-      return;
-    }
+    if (!this.userId) return;
     
     try {
-      const response = await fetch(`/api/user/rank?userId=${encodeURIComponent(this.userId)}`);
-      if (!response.ok) throw new Error('API error');
+      const response = await fetch('/api/ranking');
       const data = await response.json();
-      this.userRank = data.rank || null;
-    } catch (e) {
-      console.warn('新API加载用户排名失败，回退到原方式:', e);
-      try {
-        const response = await fetch('/api/ranking');
-        const data = await response.json();
-        if (data.ranking && data.ranking.length > 0) {
-          const userRankItem = data.ranking.find(item => item.userId === this.userId);
-          this.userRank = userRankItem ? userRankItem.rank : null;
+      
+      if (data.ranking && data.ranking.length > 0) {
+        const userRankItem = data.ranking.find(item => item.userId === this.userId);
+        if (userRankItem) {
+          this.userRank = userRankItem.rank;
         } else {
           this.userRank = null;
         }
-      } catch (e2) {
-        console.error('加载用户排名完全失败:', e2);
-        this.userRank = null;
       }
+    } catch (e) {
+      console.error('加载用户排名失败:', e);
     }
   }
 }
