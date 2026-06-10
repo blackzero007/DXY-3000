@@ -30,10 +30,17 @@
   <main class="main">
     <div class="left-panel">
       <div class="ranking-box">
-        <h2 class="ranking-title">
-          <span class="ranking-icon">🏆</span>
-          今日排行榜
-        </h2>
+        <div class="ranking-header">
+          <h2 class="ranking-title">
+            <span class="ranking-icon">🏆</span>
+            <span id="rankingTitleText">今日排行榜</span>
+          </h2>
+          <div class="ranking-tabs" id="rankingTabs">
+            <button class="ranking-tab-btn active" data-type="today">今日榜</button>
+            <button class="ranking-tab-btn" data-type="week">本周榜</button>
+            <button class="ranking-tab-btn" data-type="total">总榜</button>
+          </div>
+        </div>
         <div class="ranking-list" id="rankingList">
           <div class="ranking-loading">加载中...</div>
         </div>

@@ -17,8 +17,12 @@ let sutras = [];
 let data = {
   totalMerits: 0,
   todayMerits: 0,
+  weekMerits: 0,
   lastResetDate: new Date().toDateString(),
+  lastWeekResetDate: '',
   rankings: [],
+  weekRankings: [],
+  totalRankings: [],
   userCheckins: {},
   userSkins: {},
   shopItems: [],
@@ -179,6 +183,18 @@ function loadData() {
   if (!data.meritFractionAccumulator) {
     data.meritFractionAccumulator = {};
   }
+  if (typeof data.weekMerits === 'undefined') {
+    data.weekMerits = 0;
+  }
+  if (!data.lastWeekResetDate) {
+    data.lastWeekResetDate = getWeekKey();
+  }
+  if (!data.weekRankings) {
+    data.weekRankings = [];
+  }
+  if (!data.totalRankings) {
+    data.totalRankings = [];
+  }
   initShopItems();
 }
 
@@ -198,6 +214,17 @@ function checkDailyReset() {
     data.lastResetDate = today;
     clearDailyFortunes();
     data.meritFractionAccumulator = {};
+    saveData();
+  }
+  checkWeeklyReset();
+}
+
+function checkWeeklyReset() {
+  const currentWeek = getWeekKey();
+  if (data.lastWeekResetDate !== currentWeek) {
+    data.weekMerits = 0;
+    data.weekRankings = [];
+    data.lastWeekResetDate = currentWeek;
     saveData();
   }
 }
@@ -358,23 +385,29 @@ app.post('/api/knock', (req, res) => {
   
   data.totalMerits += earnedMerits;
   data.todayMerits += earnedMerits;
+  data.weekMerits += earnedMerits;
   
-  let userRank = data.rankings.find(r => r.userId === uid);
-  if (!userRank) {
-    userRank = {
-      userId: uid,
-      username: username || '匿名修士',
-      merits: 0
-    };
-    data.rankings.push(userRank);
-  }
-  userRank.merits += earnedMerits;
-  if (username && userRank.username === '匿名修士') {
-    userRank.username = username;
+  function updateRanking(rankings, uid, username, earned) {
+    let rank = rankings.find(r => r.userId === uid);
+    if (!rank) {
+      rank = {
+        userId: uid,
+        username: username || '匿名修士',
+        merits: 0
+      };
+      rankings.push(rank);
+    }
+    rank.merits += earned;
+    if (username && rank.username === '匿名修士') {
+      rank.username = username;
+    }
+    rankings.sort((a, b) => b.merits - a.merits);
+    return rankings.slice(0, 100);
   }
   
-  data.rankings.sort((a, b) => b.merits - a.merits);
-  data.rankings = data.rankings.slice(0, 100);
+  data.rankings = updateRanking(data.rankings, uid, username, earnedMerits);
+  data.weekRankings = updateRanking(data.weekRankings, uid, username, earnedMerits);
+  data.totalRankings = updateRanking(data.totalRankings, uid, username, earnedMerits);
   
   const stats = getUserStats(uid);
   stats.totalKnocks += 1;
@@ -415,16 +448,41 @@ app.post('/api/knock', (req, res) => {
 
 app.get('/api/ranking', (req, res) => {
   checkDailyReset();
-  const top10 = data.rankings.slice(0, 10).map((r, i) => ({
+  const type = req.query.type || 'today';
+  let rankings;
+  let total;
+  switch (type) {
+    case 'week':
+      rankings = data.weekRankings;
+      total = data.weekMerits;
+      break;
+    case 'total':
+      rankings = data.totalRankings;
+      total = data.totalMerits;
+      break;
+    default:
+      rankings = data.rankings;
+      total = data.todayMerits;
+  }
+  const top10 = rankings.slice(0, 10).map((r, i) => ({
     rank: i + 1,
+    userId: r.userId,
     username: r.username,
     merits: r.merits
   }));
   res.json({
     ranking: top10,
-    todayTotal: data.todayMerits
+    total: total,
+    type: type
   });
 });
+
+function getWeekKey(date) {
+  const d = date || new Date();
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1);
+  return d.toISOString().split('T')[0];
+}
 
 function getDateString(date) {
   const d = date || new Date();
@@ -549,23 +607,29 @@ app.post('/api/checkin', (req, res) => {
   
   data.totalMerits += totalReward;
   data.todayMerits += totalReward;
+  data.weekMerits += totalReward;
   
-  let userRank = data.rankings.find(r => r.userId === userId);
-  if (!userRank) {
-    userRank = {
-      userId,
-      username: username || '匿名修士',
-      merits: 0
-    };
-    data.rankings.push(userRank);
-  }
-  userRank.merits += totalReward;
-  if (username && userRank.username === '匿名修士') {
-    userRank.username = username;
+  function updateCheckinRanking(rankings, userId, username, earned) {
+    let rank = rankings.find(r => r.userId === userId);
+    if (!rank) {
+      rank = {
+        userId,
+        username: username || '匿名修士',
+        merits: 0
+      };
+      rankings.push(rank);
+    }
+    rank.merits += earned;
+    if (username && rank.username === '匿名修士') {
+      rank.username = username;
+    }
+    rankings.sort((a, b) => b.merits - a.merits);
+    return rankings.slice(0, 100);
   }
   
-  data.rankings.sort((a, b) => b.merits - a.merits);
-  data.rankings = data.rankings.slice(0, 100);
+  data.rankings = updateCheckinRanking(data.rankings, userId, username, totalReward);
+  data.weekRankings = updateCheckinRanking(data.weekRankings, userId, username, totalReward);
+  data.totalRankings = updateCheckinRanking(data.totalRankings, userId, username, totalReward);
   
   const stats = getUserStats(userId);
   stats.checkinDays = userCheckin.dates.length;

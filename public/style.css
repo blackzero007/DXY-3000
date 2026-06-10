@@ -220,20 +220,55 @@ body {
   box-shadow: 0 0 20px rgba(157, 0, 255, 0.2);
 }
 
-.ranking-title {
-  font-size: 1.2rem;
-  color: var(--cyber-pink);
+.ranking-header {
   margin-bottom: 15px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
   border-bottom: 1px solid rgba(255, 0, 255, 0.3);
   padding-bottom: 10px;
 }
 
+.ranking-title {
+  font-size: 1.2rem;
+  color: var(--cyber-pink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
+  margin-bottom: 10px;
+}
+
 .ranking-icon {
   font-size: 1.4rem;
+}
+
+.ranking-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ranking-tab-btn {
+  padding: 5px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 0, 255, 0.25);
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: inherit;
+}
+
+.ranking-tab-btn:hover {
+  background: rgba(255, 0, 255, 0.1);
+  border-color: var(--cyber-pink);
+  color: #fff;
+}
+
+.ranking-tab-btn.active {
+  background: linear-gradient(135deg, var(--cyber-pink), var(--cyber-purple));
+  border-color: var(--cyber-pink);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(255, 0, 255, 0.4);
 }
 
 .ranking-list {

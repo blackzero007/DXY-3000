@@ -78,6 +78,7 @@ class CyberMuyu {
     this.fortuneTypes = [];
     this.isFortuneAnimating = false;
     this.meritFractionAccumulator = 0;
+    this.currentRankingType = 'today';
 
     this.init();
   }
@@ -86,6 +87,7 @@ class CyberMuyu {
     this.ensureUserId();
     this.cacheElements();
     this.bindEvents();
+    this.bindRankingTabs();
     this.initSkin();
     this.loadStats();
     this.loadRanking();
@@ -119,6 +121,8 @@ class CyberMuyu {
     this.todayMeritsEl = document.getElementById('todayMerits');
     this.userMeritsEl = document.getElementById('userMerits');
     this.rankingListEl = document.getElementById('rankingList');
+    this.rankingTitleTextEl = document.getElementById('rankingTitleText');
+    this.rankingTabsEl = document.getElementById('rankingTabs');
     this.comboValueEl = document.getElementById('comboValue');
     this.comboBarFillEl = document.getElementById('comboBarFill');
     this.usernameInput = document.getElementById('usernameInput');
@@ -756,15 +760,41 @@ class CyberMuyu {
     }
   }
 
-  async loadRanking() {
+  async loadRanking(type) {
+    const rankingType = type || this.currentRankingType || 'today';
     try {
-      const response = await fetch('/api/ranking');
+      const response = await fetch('/api/ranking?type=' + encodeURIComponent(rankingType));
       const data = await response.json();
       this.renderRanking(data.ranking);
     } catch (e) {
       console.error('加载排行榜失败:', e);
       this.rankingListEl.innerHTML = '<div class="ranking-loading">加载失败</div>';
     }
+  }
+
+  bindRankingTabs() {
+    if (!this.rankingTabsEl) return;
+    const tabs = this.rankingTabsEl.querySelectorAll('.ranking-tab-btn');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const type = tab.dataset.type;
+        if (type === this.currentRankingType) return;
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        this.currentRankingType = type;
+        if (this.rankingTitleTextEl) {
+          const titles = {
+            today: '今日排行榜',
+            week: '本周排行榜',
+            total: '总排行榜'
+          };
+          this.rankingTitleTextEl.textContent = titles[type] || '排行榜';
+        }
+        this.rankingListEl.innerHTML = '<div class="ranking-loading">加载中...</div>';
+        this.loadRanking(type);
+        this.loadUserRank(type);
+      });
+    });
   }
 
   renderRanking(ranking) {
@@ -792,7 +822,7 @@ class CyberMuyu {
   startStatsPolling() {
     setInterval(() => {
       this.loadStats();
-      this.loadRanking();
+      this.loadRanking(this.currentRankingType);
     }, 5000);
   }
 
@@ -3294,11 +3324,12 @@ class CyberMuyu {
     }
   }
 
-  async loadUserRank() {
+  async loadUserRank(type) {
     if (!this.userId) return;
+    const rankingType = type || this.currentRankingType || 'today';
     
     try {
-      const response = await fetch('/api/ranking');
+      const response = await fetch('/api/ranking?type=' + encodeURIComponent(rankingType));
       const data = await response.json();
       
       if (data.ranking && data.ranking.length > 0) {
