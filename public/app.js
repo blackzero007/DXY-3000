@@ -453,8 +453,11 @@ class CyberMuyu {
     this.updateUserMerits();
     localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
     
-    this.sendKnockToServer();
-    this.sendRoomKnock();
+    if (this.currentRoom && this.roomWs && this.roomWs.readyState === WebSocket.OPEN) {
+      this.sendRoomKnock();
+    } else {
+      this.sendKnockToServer();
+    }
     
     clearTimeout(this.comboTimeout);
     this.comboTimeout = setTimeout(() => {

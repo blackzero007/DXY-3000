@@ -1,6 +1,6 @@
 {
-  "totalMerits": 4222,
-  "todayMerits": 3331,
+  "totalMerits": 4237,
+  "todayMerits": 3346,
   "lastResetDate": "Wed Jun 10 2026",
   "rankings": [
     {
@@ -22,6 +22,11 @@
       "userId": "test_user_achievements",
       "username": "成就测试用户",
       "merits": 115
+    },
+    {
+      "userId": "test_double_knock_user",
+      "username": "双重计数测试用户",
+      "merits": 15
     },
     {
       "userId": "test_user_room_1",
@@ -337,6 +342,16 @@
         "id": "first_knock",
         "unlockedAt": "2026-06-10T12:45:49.994Z"
       }
+    ],
+    "test_double_knock_user": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T13:05:48.056Z"
+      },
+      {
+        "id": "combo_10",
+        "unlockedAt": "2026-06-10T13:05:48.605Z"
+      }
     ]
   },
   "userStats": {
@@ -383,6 +398,16 @@
     "test_user_room_2": {
       "totalKnocks": 4,
       "maxCombo": 3,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "test_double_knock_user": {
+      "totalKnocks": 16,
+      "maxCombo": 10,
       "checkinDays": 0,
       "streak": 0,
       "exchangeCount": 0,
