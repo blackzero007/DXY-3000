@@ -344,13 +344,17 @@ app.post('/api/fortune/draw', (req, res) => {
 app.post('/api/knock', (req, res) => {
   checkDailyReset();
   
-  const { userId, username, combo } = req.body;
+  const { userId, username, combo, multiplier: clientMultiplier, isCrit: clientIsCrit } = req.body;
   const uid = userId || generateUserId();
   
   const fortune = getUserFortune(uid);
-  const multiplier = fortune ? fortune.multiplier : 1.0;
+  const fortuneMultiplier = fortune ? fortune.multiplier : 1.0;
+  const multiplier = clientMultiplier && clientMultiplier > 0 ? clientMultiplier : fortuneMultiplier;
+  const isCrit = clientIsCrit === true;
+  const critBonus = isCrit ? 5 : 0;
   const baseMerit = 1;
-  const earnedMerits = calculateEarnedMerits(uid, multiplier, baseMerit);
+  const baseEarned = calculateEarnedMerits(uid, multiplier, baseMerit);
+  const earnedMerits = baseEarned + critBonus;
   
   data.totalMerits += earnedMerits;
   data.todayMerits += earnedMerits;
@@ -402,6 +406,8 @@ app.post('/api/knock', (req, res) => {
     earnedMerits: earnedMerits,
     baseMerit: baseMerit,
     multiplier: multiplier,
+    isCrit: isCrit,
+    critBonus: critBonus,
     fortune: fortune || null,
     newlyUnlockedAchievements: newlyUnlocked
   });
@@ -1608,16 +1614,20 @@ wss.on('connection', (ws) => {
       }
 
       case 'knock': {
-        const { userId, username, combo } = msg;
+        const { userId, username, combo, multiplier: clientMultiplier, isCrit: clientIsCrit } = msg;
         const room = rooms[ws.roomId];
         if (!room || !room.members[userId]) return;
         
         checkDailyReset();
         
         const fortune = getUserFortune(userId);
-        const multiplier = fortune ? fortune.multiplier : 1.0;
+        const fortuneMultiplier = fortune ? fortune.multiplier : 1.0;
+        const multiplier = clientMultiplier && clientMultiplier > 0 ? clientMultiplier : fortuneMultiplier;
+        const isCrit = clientIsCrit === true;
+        const critBonus = isCrit ? 5 : 0;
         const baseMerit = 1;
-        const earnedMerits = calculateEarnedMerits(userId, multiplier, baseMerit);
+        const baseEarned = calculateEarnedMerits(userId, multiplier, baseMerit);
+        const earnedMerits = baseEarned + critBonus;
         
         room.members[userId].merits += earnedMerits;
         room.totalMerits += earnedMerits;
@@ -1671,6 +1681,8 @@ wss.on('connection', (ws) => {
           combo: combo || 1,
           earnedMerits: earnedMerits,
           multiplier: multiplier,
+          isCrit: isCrit,
+          critBonus: critBonus,
           fortune: fortune || null,
           totalMerits: data.totalMerits,
           todayMerits: data.todayMerits,

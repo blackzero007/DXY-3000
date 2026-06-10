@@ -520,6 +520,71 @@ class CyberMuyu {
     noise.stop(now + 0.1);
   }
 
+  getComboMultiplier() {
+    const combo = this.combo;
+    if (combo >= 50) return 5.0;
+    if (combo >= 40) return 3.0;
+    if (combo >= 30) return 2.0;
+    if (combo >= 20) return 1.5;
+    if (combo >= 10) return 1.2;
+    return 1.0;
+  }
+
+  getComboTimeout() {
+    const combo = this.combo;
+    if (combo >= 50) return 800;
+    if (combo >= 40) return 1000;
+    if (combo >= 30) return 1200;
+    if (combo >= 20) return 1500;
+    if (combo >= 10) return 1800;
+    return 2000;
+  }
+
+  playCritSound() {
+    this.initAudio();
+    const ctx = this.audioContext;
+    const now = ctx.currentTime;
+
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.type = 'square';
+    osc1.frequency.setValueAtTime(400, now);
+    osc1.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+    gain1.gain.setValueAtTime(0.4, now);
+    gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+    osc1.start(now);
+    osc1.stop(now + 0.4);
+
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(600, now);
+    osc2.frequency.exponentialRampToValueAtTime(1200, now + 0.15);
+    gain2.gain.setValueAtTime(0.3, now);
+    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    osc2.start(now);
+    osc2.stop(now + 0.35);
+
+    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
+    const noiseData = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < noiseData.length; i++) {
+      noiseData[i] = (Math.random() * 2 - 1) * 0.15;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+    const noiseGain = ctx.createGain();
+    noise.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noiseGain.gain.setValueAtTime(0.25, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    noise.start(now);
+    noise.stop(now + 0.15);
+  }
+
   hit() {
     const now = Date.now();
     
@@ -534,14 +599,26 @@ class CyberMuyu {
     this.playKnockSound();
     this.playHitAnimation();
     
-    const multiplier = this.currentFortune ? this.currentFortune.multiplier : 1.0;
+    const fortuneMultiplier = this.currentFortune ? this.currentFortune.multiplier : 1.0;
+    const comboMultiplier = this.getComboMultiplier();
+    const totalMultiplier = fortuneMultiplier * comboMultiplier;
+    
+    let isCrit = false;
+    let critBonus = 0;
+    if (this.combo >= 30 && Math.random() < 0.1) {
+      isCrit = true;
+      critBonus = 5;
+      this.playCritSound();
+    }
+    
     const SCALE = 10000;
-    const rawAddScaled = Math.round(1 * multiplier * SCALE);
+    const rawAddScaled = Math.round(1 * totalMultiplier * SCALE);
     const currentScaled = Math.round(this.meritFractionAccumulator * SCALE);
     const totalScaled = currentScaled + rawAddScaled;
-    const earnedMerits = Math.floor(totalScaled / SCALE);
-    this.meritFractionAccumulator = (totalScaled - earnedMerits * SCALE) / SCALE;
-    this.showFloatText(earnedMerits, multiplier);
+    const earnedMerits = Math.floor(totalScaled / SCALE) + critBonus;
+    this.meritFractionAccumulator = (totalScaled - Math.floor(totalScaled / SCALE) * SCALE) / SCALE;
+    
+    this.showFloatText(earnedMerits, totalMultiplier, isCrit, comboMultiplier);
     
     this.rotateSutra();
     
@@ -550,16 +627,17 @@ class CyberMuyu {
     localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
     
     if (this.currentRoom && this.roomWs && this.roomWs.readyState === WebSocket.OPEN) {
-      this.sendRoomKnock();
+      this.sendRoomKnock(totalMultiplier, isCrit);
     } else {
-      this.sendKnockToServer();
+      this.sendKnockToServer(totalMultiplier, isCrit);
     }
     
     clearTimeout(this.comboTimeout);
+    const timeout = this.getComboTimeout();
     this.comboTimeout = setTimeout(() => {
       this.combo = 0;
       this.updateCombo();
-    }, 2000);
+    }, timeout);
   }
 
   playHitAnimation() {
@@ -572,9 +650,15 @@ class CyberMuyu {
     }, 100);
   }
 
-  showFloatText(amount = 1, multiplier = 1.0) {
+  showFloatText(amount = 1, multiplier = 1.0, isCrit = false, comboMultiplier = 1.0) {
     const floatText = document.createElement('div');
-    floatText.className = 'float-text';
+    let className = 'float-text';
+    
+    if (isCrit) {
+      className += ' crit';
+    }
+    
+    floatText.className = className;
     
     let multiplierTag = '';
     if (multiplier !== 1.0) {
@@ -583,10 +667,14 @@ class CyberMuyu {
       multiplierTag = `<span class="float-multiplier ${multiClass}">${multiText}</span>`;
     }
     
-    if (amount === 0) {
-      floatText.innerHTML = `<span style="opacity:0.6">心念微动</span>${multiplierTag}`;
+    const comboTag = comboMultiplier > 1.0 ? `<span class="float-combo-multi">连击 x${comboMultiplier.toFixed(1)}</span>` : '';
+    
+    if (isCrit) {
+      floatText.innerHTML = `<span class="crit-text">暴击! +${amount} 功德</span>${comboTag}${multiplierTag}`;
+    } else if (amount === 0) {
+      floatText.innerHTML = `<span style="opacity:0.6">心念微动</span>${comboTag}${multiplierTag}`;
     } else {
-      floatText.innerHTML = `+${amount} 功德${multiplierTag}`;
+      floatText.innerHTML = `+${amount} 功德${comboTag}${multiplierTag}`;
     }
     
     const x = Math.random() * 100 - 50;
@@ -599,7 +687,7 @@ class CyberMuyu {
     
     setTimeout(() => {
       floatText.remove();
-    }, 1200);
+    }, isCrit ? 1800 : 1200);
   }
 
   updateCombo() {
@@ -614,7 +702,7 @@ class CyberMuyu {
     this.userMeritsEl.textContent = this.userMerits.toLocaleString();
   }
 
-  async sendKnockToServer() {
+  async sendKnockToServer(multiplier = 1.0, isCrit = false) {
     try {
       const response = await fetch('/api/knock', {
         method: 'POST',
@@ -624,7 +712,9 @@ class CyberMuyu {
         body: JSON.stringify({
           userId: this.userId,
           username: this.username,
-          combo: this.combo
+          combo: this.combo,
+          multiplier: multiplier,
+          isCrit: isCrit
         })
       });
       
@@ -2162,13 +2252,15 @@ class CyberMuyu {
     }
   }
 
-  sendRoomKnock() {
+  sendRoomKnock(multiplier = 1.0, isCrit = false) {
     if (!this.roomWs || !this.currentRoom || this.roomWs.readyState !== WebSocket.OPEN) return;
     this.roomWs.send(JSON.stringify({
       type: 'knock',
       userId: this.userId,
       username: this.username,
-      combo: this.combo
+      combo: this.combo,
+      multiplier: multiplier,
+      isCrit: isCrit
     }));
   }
 
