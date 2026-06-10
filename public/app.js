@@ -85,6 +85,10 @@ class CyberMuyu {
     this.meritFractionAccumulator = 0;
     this.currentRankingType = 'today';
 
+    this.AVATAR_EMOJIS = ['🧘', '🧙', '🧝', '👼', '🦊', '🐉'];
+    this.currentAvatar = 0;
+    this.userProfile = null;
+
     this.init();
   }
 
@@ -109,6 +113,7 @@ class CyberMuyu {
     this.initRoomUI();
     this.loadFortuneStatus();
     this.loadUserRank();
+    this.loadUserProfile();
   }
 
   ensureUserId() {
@@ -249,6 +254,39 @@ class CyberMuyu {
     this.knockVolumeValue = document.getElementById('knockVolumeValue');
     this.bgmVolumeSlider = document.getElementById('bgmVolumeSlider');
     this.bgmVolumeValue = document.getElementById('bgmVolumeValue');
+
+    this.userProfileCard = document.getElementById('userProfileCard');
+    this.userCardMain = document.getElementById('userCardMain');
+    this.userAvatar = document.getElementById('userAvatar');
+    this.userNameDisplay = document.getElementById('userNameDisplay');
+    this.userTitleDisplay = document.getElementById('userTitleDisplay');
+    this.userCardArrow = document.getElementById('userCardArrow');
+    this.userCardExpanded = document.getElementById('userCardExpanded');
+
+    this.miniRankValue = document.getElementById('miniRankValue');
+    this.miniTodayValue = document.getElementById('miniTodayValue');
+    this.miniComboValue = document.getElementById('miniComboValue');
+
+    this.profileModal = document.getElementById('profileModal');
+    this.profileCloseBtn = document.getElementById('profileCloseBtn');
+    this.profileLargeAvatar = document.getElementById('profileLargeAvatar');
+    this.profileName = document.getElementById('profileName');
+    this.profileEditBtn = document.getElementById('profileEditBtn');
+    this.profileEditRow = document.getElementById('profileEditRow');
+    this.profileNameInput = document.getElementById('profileNameInput');
+    this.profileNameSaveBtn = document.getElementById('profileNameSaveBtn');
+    this.profileEquippedTitle = document.getElementById('profileEquippedTitle');
+    this.profileDaysBadge = document.getElementById('profileDaysBadge');
+    this.profileCheckinDays = document.getElementById('profileCheckinDays');
+    this.avatarSelectorGrid = document.getElementById('avatarSelectorGrid');
+    this.avatarOptions = [];
+
+    this.profileCurrentRank = document.getElementById('profileCurrentRank');
+    this.profileTodayMerits = document.getElementById('profileTodayMerits');
+    this.profileTotalMerits = document.getElementById('profileTotalMerits');
+    this.profileMaxCombo = document.getElementById('profileMaxCombo');
+    this.profileDays = document.getElementById('profileDays');
+    this.profileStreak = document.getElementById('profileStreak');
   }
 
   bindEvents() {
@@ -291,7 +329,9 @@ class CyberMuyu {
         this.hit();
       }
       if (e.code === 'Escape' && !e.repeat) {
-        if (this.fortuneResultPopup && this.fortuneResultPopup.classList.contains('active')) {
+        if (this.profileModal && this.profileModal.classList.contains('active')) {
+          this.closeProfileModal();
+        } else if (this.fortuneResultPopup && this.fortuneResultPopup.classList.contains('active')) {
           this.closeFortuneResultPopup();
         } else if (this.fortuneModal && this.fortuneModal.classList.contains('active')) {
           this.closeFortuneModal();
@@ -514,6 +554,42 @@ class CyberMuyu {
         }
         localStorage.setItem('cyberMuyuBgmVolume', this.bgmVolume.toString());
         localStorage.setItem('zenMusicVolume', this.bgmVolume.toString());
+      });
+    }
+
+    if (this.userCardMain) {
+      this.userCardMain.addEventListener('click', () => this.toggleUserCard());
+    }
+
+    if (this.profileCloseBtn) {
+      this.profileCloseBtn.addEventListener('click', () => this.closeProfileModal());
+    }
+    if (this.profileModal) {
+      this.profileModal.addEventListener('click', (e) => {
+        if (e.target === this.profileModal) this.closeProfileModal();
+      });
+    }
+
+    if (this.profileEditBtn) {
+      this.profileEditBtn.addEventListener('click', () => this.toggleProfileNameEdit());
+    }
+    if (this.profileNameSaveBtn) {
+      this.profileNameSaveBtn.addEventListener('click', () => this.saveProfileName());
+    }
+    if (this.profileNameInput) {
+      this.profileNameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') this.saveProfileName();
+      });
+    }
+
+    if (this.avatarSelectorGrid) {
+      const options = this.avatarSelectorGrid.querySelectorAll('.avatar-option');
+      this.avatarOptions = Array.from(options);
+      this.avatarOptions.forEach(opt => {
+        opt.addEventListener('click', () => {
+          const idx = parseInt(opt.dataset.avatar);
+          if (!isNaN(idx)) this.selectAvatar(idx);
+        });
       });
     }
   }
@@ -1020,6 +1096,7 @@ class CyberMuyu {
       this.updateUserMerits();
       localStorage.setItem('cyberMuyuMerits', this.userMerits.toString());
       this.updateStatsDisplay();
+      this.updateMiniStats();
       
       if (data.newlyUnlockedAchievements && data.newlyUnlockedAchievements.length > 0) {
         data.newlyUnlockedAchievements.forEach(achievement => {
@@ -1040,6 +1117,7 @@ class CyberMuyu {
       this.totalMerits = data.totalMerits;
       this.todayMerits = data.todayMerits;
       this.updateStatsDisplay();
+      this.updateMiniStats();
     } catch (e) {
       console.error('加载统计数据失败:', e);
     }
@@ -1117,12 +1195,32 @@ class CyberMuyu {
       this.username = name;
       localStorage.setItem('cyberMuyuUsername', name);
       this.updateUsernameDisplay();
+      if (this.profileName) this.profileName.textContent = name;
+      if (this.profileNameInput) this.profileNameInput.value = name;
+      this.toggleUserCard(false);
+    }
+  }
+
+  saveProfileName() {
+    const name = this.profileNameInput.value.trim();
+    if (name) {
+      this.username = name;
+      localStorage.setItem('cyberMuyuUsername', name);
+      this.updateUsernameDisplay();
+      if (this.profileName) this.profileName.textContent = name;
+      this.toggleProfileNameEdit(false);
     }
   }
 
   updateUsernameDisplay() {
     if (this.username) {
       this.usernameInput.value = this.username;
+      if (this.userNameDisplay) this.userNameDisplay.textContent = this.username;
+      if (this.profileName) this.profileName.textContent = this.username;
+      if (this.profileNameInput) this.profileNameInput.value = this.username;
+    } else {
+      if (this.userNameDisplay) this.userNameDisplay.textContent = '匿名修士';
+      if (this.profileName) this.profileName.textContent = '匿名修士';
     }
   }
 
@@ -3685,8 +3783,198 @@ class CyberMuyu {
           this.userRank = null;
         }
       }
+      this.updateMiniStats();
     } catch (e) {
       console.error('加载用户排名失败:', e);
+    }
+  }
+
+  async loadUserProfile() {
+    if (!this.userId) return;
+    try {
+      const response = await fetch(`/api/user/profile?userId=${encodeURIComponent(this.userId)}`);
+      const result = await response.json();
+      if (result && result.success && result.profile && result.profile.userId) {
+        const profile = result.profile;
+        this.userProfile = profile;
+        this.currentAvatar = (typeof profile.avatar === 'number') ? profile.avatar : 0;
+        if (profile.username && profile.username !== '匿名修士') {
+          this.username = profile.username;
+          localStorage.setItem('cyberMuyuUsername', profile.username);
+        }
+        if (profile.totalMerits !== undefined && profile.totalMerits > this.userMerits) {
+          this.userMerits = profile.totalMerits;
+          localStorage.setItem('cyberMuyuMerits', profile.totalMerits.toString());
+          this.updateUserMerits();
+        }
+        if (profile.currentRank) {
+          this.userRank = profile.currentRank;
+        }
+        this.renderProfileData(profile);
+      }
+    } catch (e) {
+      console.error('加载用户个人信息失败:', e);
+    }
+  }
+
+  renderProfileData(profile) {
+    this.updateAvatarDisplays();
+    this.updateUsernameDisplay();
+    this.updateTitleDisplay();
+
+    if (this.profileEquippedTitle) {
+      if (this.userEquipment && this.userEquipment.title) {
+        this.profileEquippedTitle.textContent = `「${this.userEquipment.title}」`;
+        this.profileEquippedTitle.style.display = 'inline-block';
+      } else {
+        this.profileEquippedTitle.style.display = 'none';
+      }
+    }
+
+    const checkinDays = profile.checkinDays || Object.keys(this.checkinMap || {}).length || 0;
+    const streak = profile.streak || this.checkinStreak || 0;
+
+    if (this.profileCheckinDays) {
+      this.profileCheckinDays.textContent = checkinDays;
+    } else if (this.profileDaysBadge) {
+      this.profileDaysBadge.textContent = `已修行 ${checkinDays} 天`;
+    }
+
+    if (this.profileCurrentRank) {
+      this.profileCurrentRank.textContent = profile.currentRank ? `#${profile.currentRank}` : '—';
+    }
+    if (this.profileTodayMerits) {
+      this.profileTodayMerits.textContent = (profile.todayMerits !== undefined ? profile.todayMerits : this.todayMerits).toLocaleString();
+    }
+    if (this.profileTotalMerits) {
+      this.profileTotalMerits.textContent = (profile.totalMerits !== undefined ? profile.totalMerits : this.userMerits).toLocaleString();
+    }
+    if (this.profileMaxCombo) {
+      this.profileMaxCombo.textContent = (profile.maxCombo || 0).toLocaleString();
+    }
+    if (this.profileDays) {
+      this.profileDays.textContent = checkinDays.toLocaleString();
+    }
+    if (this.profileStreak) {
+      this.profileStreak.textContent = streak.toLocaleString();
+    }
+
+    this.highlightAvatarOption(this.currentAvatar);
+    this.updateMiniStats();
+  }
+
+  updateAvatarDisplays() {
+    const emoji = this.AVATAR_EMOJIS[this.currentAvatar] || this.AVATAR_EMOJIS[0];
+    if (this.userAvatar) this.userAvatar.textContent = emoji;
+    if (this.profileLargeAvatar) this.profileLargeAvatar.textContent = emoji;
+  }
+
+  highlightAvatarOption(activeIndex) {
+    if (!this.avatarOptions || this.avatarOptions.length === 0) return;
+    this.avatarOptions.forEach((opt, idx) => {
+      if (idx === activeIndex) {
+        opt.classList.add('active');
+      } else {
+        opt.classList.remove('active');
+      }
+    });
+  }
+
+  async selectAvatar(index) {
+    if (index < 0 || index >= this.AVATAR_EMOJIS.length) return;
+    this.currentAvatar = index;
+    this.updateAvatarDisplays();
+    this.highlightAvatarOption(index);
+
+    if (!this.userId) return;
+    try {
+      await fetch('/api/user/avatar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: this.userId,
+          avatar: index
+        })
+      });
+    } catch (e) {
+      console.error('保存头像失败:', e);
+    }
+  }
+
+  updateMiniStats() {
+    if (this.miniRankValue) {
+      this.miniRankValue.textContent = this.userRank ? `#${this.userRank}` : '—';
+    }
+    if (this.miniTodayValue) {
+      this.miniTodayValue.textContent = (this.todayMerits || 0).toLocaleString();
+    }
+    if (this.miniComboValue) {
+      const maxCombo = (this.userProfile && this.userProfile.maxCombo) || 0;
+      this.miniComboValue.textContent = maxCombo.toLocaleString();
+    }
+    this.updateTitleDisplay();
+  }
+
+  updateTitleDisplay() {
+    if (this.userTitleDisplay) {
+      if (this.userEquipment && this.userEquipment.title) {
+        this.userTitleDisplay.textContent = `「${this.userEquipment.title}」`;
+      } else {
+        this.userTitleDisplay.textContent = '点击查看详情';
+      }
+    }
+  }
+
+  toggleUserCard(forceState) {
+    if (!this.userProfileCard) return;
+    const isExpanded = typeof forceState === 'boolean'
+      ? forceState
+      : !this.userProfileCard.classList.contains('expanded');
+
+    if (isExpanded) {
+      this.userProfileCard.classList.add('expanded');
+      if (this.userCardArrow) this.userCardArrow.style.transform = 'rotate(180deg)';
+      setTimeout(() => this.openProfileModal(), 200);
+    } else {
+      this.userProfileCard.classList.remove('expanded');
+      if (this.userCardArrow) this.userCardArrow.style.transform = 'rotate(0deg)';
+    }
+  }
+
+  openProfileModal() {
+    if (!this.profileModal) return;
+    this.updateUsernameDisplay();
+    this.updateTitleDisplay();
+    this.updateAvatarDisplays();
+    this.highlightAvatarOption(this.currentAvatar);
+    if (this.profileEditRow) {
+      this.profileEditRow.style.display = 'none';
+    }
+    this.profileModal.classList.add('active');
+    if (!this.userProfile) {
+      this.loadUserProfile();
+    } else {
+      this.renderProfileData(this.userProfile);
+    }
+  }
+
+  closeProfileModal() {
+    if (!this.profileModal) return;
+    this.profileModal.classList.remove('active');
+  }
+
+  toggleProfileNameEdit(forceState) {
+    if (!this.profileEditRow || !this.profileEditBtn) return;
+    const willShow = typeof forceState === 'boolean'
+      ? !forceState
+      : this.profileEditRow.style.display === 'none' || this.profileEditRow.style.display === '';
+
+    if (willShow) {
+      this.profileEditRow.style.display = 'flex';
+      this.profileNameInput.value = this.username || '';
+      setTimeout(() => this.profileNameInput && this.profileNameInput.focus(), 50);
+    } else {
+      this.profileEditRow.style.display = 'none';
     }
   }
 }

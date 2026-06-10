@@ -25,6 +25,7 @@ let data = {
   totalRankings: [],
   userCheckins: {},
   userSkins: {},
+  userAvatars: {},
   shopItems: [],
   userInventory: {},
   userExchangeRecords: {},
@@ -194,6 +195,9 @@ function loadData() {
   }
   if (!data.totalRankings) {
     data.totalRankings = [];
+  }
+  if (!data.userAvatars) {
+    data.userAvatars = {};
   }
   initShopItems();
 }
@@ -1896,6 +1900,54 @@ app.get('/api/user/rank', (req, res) => {
   checkDailyReset();
   const rank = data.rankings.findIndex(r => r.userId === userId) + 1;
   res.json({ success: true, rank: rank || 0 });
+});
+
+app.get('/api/user/profile', (req, res) => {
+  const { userId } = req.query;
+  if (!userId) {
+    return res.json({ success: false, message: '缺少用户ID' });
+  }
+  checkDailyReset();
+
+  const stats = getUserStats(userId);
+  const userRank = data.rankings.find(r => r.userId === userId);
+  const totalRank = data.totalRankings.find(r => r.userId === userId);
+  const userMerits = userRank ? userRank.merits : 0;
+  const totalMeritsAll = totalRank ? totalRank.merits : userMerits;
+  const currentRank = userRank ? data.rankings.indexOf(userRank) + 1 : 0;
+  const userCheckin = data.userCheckins[userId] || { dates: [] };
+  const userAvatar = data.userAvatars[userId] || 0;
+  const username = userRank ? userRank.username : '匿名修士';
+
+  res.json({
+    success: true,
+    profile: {
+      userId,
+      username,
+      avatar: userAvatar,
+      currentRank,
+      todayMerits: userMerits,
+      totalMerits: totalMeritsAll,
+      maxCombo: stats.maxCombo || 0,
+      checkinDays: userCheckin.dates ? userCheckin.dates.length : 0,
+      streak: stats.streak || 0,
+      totalKnocks: stats.totalKnocks || 0
+    }
+  });
+});
+
+app.post('/api/user/avatar', (req, res) => {
+  const { userId, avatar } = req.body;
+  if (!userId) {
+    return res.json({ success: false, message: '缺少用户ID' });
+  }
+  const avatarIndex = parseInt(avatar);
+  if (isNaN(avatarIndex) || avatarIndex < 0 || avatarIndex > 5) {
+    return res.json({ success: false, message: '无效的头像索引' });
+  }
+  data.userAvatars[userId] = avatarIndex;
+  saveData();
+  res.json({ success: true, avatar: avatarIndex });
 });
 
 loadData();

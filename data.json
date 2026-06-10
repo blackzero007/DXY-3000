@@ -1,107 +1,12 @@
 {
-  "totalMerits": 4437,
-  "todayMerits": 3546,
-  "lastResetDate": "Wed Jun 10 2026",
+  "totalMerits": 4449,
+  "todayMerits": 12,
+  "lastResetDate": "Thu Jun 11 2026",
   "rankings": [
     {
-      "userId": "test_user_exchange",
-      "username": "测试兑换用户",
-      "merits": 1400
-    },
-    {
-      "userId": "test_user_exchange_2",
-      "username": "测试兑换用户2",
-      "merits": 400
-    },
-    {
-      "userId": "veteran_user_1781029410329",
-      "username": "老修行者",
-      "merits": 208
-    },
-    {
-      "userId": "test_user_achievements",
-      "username": "成就测试用户",
-      "merits": 115
-    },
-    {
-      "userId": "test_double_knock_user",
-      "username": "双重计数测试用户",
-      "merits": 15
-    },
-    {
-      "userId": "test_great",
-      "username": "匿名修士",
-      "merits": 15
-    },
-    {
-      "userId": "test_good",
-      "username": "匿名修士",
+      "userId": "node_test_1781114610668",
+      "username": "Node验证用户",
       "merits": 12
-    },
-    {
-      "userId": "test_fix_small_001",
-      "username": "匿名修士",
-      "merits": 11
-    },
-    {
-      "userId": "test_fix_bad_001",
-      "username": "匿名修士",
-      "merits": 11
-    },
-    {
-      "userId": "test_fix_great_001",
-      "username": "匿名修士",
-      "merits": 11
-    },
-    {
-      "userId": "test_fix_good_001",
-      "username": "匿名修士",
-      "merits": 11
-    },
-    {
-      "userId": "test_bad_dist",
-      "username": "匿名修士",
-      "merits": 10
-    },
-    {
-      "userId": "test_middle",
-      "username": "匿名修士",
-      "merits": 10
-    },
-    {
-      "userId": "test_small",
-      "username": "匿名修士",
-      "merits": 8
-    },
-    {
-      "userId": "test_user_room_1",
-      "username": "测试修士甲",
-      "merits": 5
-    },
-    {
-      "userId": "test_bad",
-      "username": "匿名修士",
-      "merits": 5
-    },
-    {
-      "userId": "test_user_room_2",
-      "username": "测试修士乙",
-      "merits": 3
-    },
-    {
-      "userId": "user_hh9x8caza",
-      "username": "平僧",
-      "merits": 3
-    },
-    {
-      "userId": "test_fortune_user_001",
-      "username": "匿名修士",
-      "merits": 1
-    },
-    {
-      "userId": "test_fortune_user_002",
-      "username": "匿名修士",
-      "merits": 1
     }
   ],
   "userCheckins": {
@@ -493,6 +398,20 @@
         "id": "first_knock",
         "unlockedAt": "2026-06-10T14:20:20.954Z"
       }
+    ],
+    "node_test_1781114610668": [
+      {
+        "id": "first_knock",
+        "unlockedAt": "2026-06-10T18:03:30.677Z"
+      },
+      {
+        "id": "night_owl",
+        "unlockedAt": "2026-06-10T18:03:30.677Z"
+      },
+      {
+        "id": "combo_10",
+        "unlockedAt": "2026-06-10T18:03:30.695Z"
+      }
     ]
   },
   "userStats": {
@@ -675,6 +594,26 @@
       "titleCount": 0,
       "nightKnock": false,
       "earlyKnock": false
+    },
+    "test_uid_1693454415": {
+      "totalKnocks": 0,
+      "maxCombo": 0,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": false,
+      "earlyKnock": false
+    },
+    "node_test_1781114610668": {
+      "totalKnocks": 13,
+      "maxCombo": 12,
+      "checkinDays": 0,
+      "streak": 0,
+      "exchangeCount": 0,
+      "titleCount": 0,
+      "nightKnock": true,
+      "earlyKnock": false
     }
   },
   "userDailyFortunes": {
@@ -752,15 +691,26 @@
     }
   },
   "meritFractionAccumulator": {
-    "test_fix_small_001": 0,
-    "test_fix_bad_001": 0,
-    "test_fix_great_001": 0,
-    "test_fix_good_001": 0,
-    "test_bad_dist": 0,
-    "test_small": 0,
-    "test_bad": 0,
-    "test_great": 0,
-    "test_good": 0,
-    "test_middle": 0
+    "node_test_1781114610668": 0
+  },
+  "weekMerits": 12,
+  "lastWeekResetDate": "2026-06-07",
+  "weekRankings": [
+    {
+      "userId": "node_test_1781114610668",
+      "username": "Node验证用户",
+      "merits": 12
+    }
+  ],
+  "totalRankings": [
+    {
+      "userId": "node_test_1781114610668",
+      "username": "Node验证用户",
+      "merits": 12
+    }
+  ],
+  "userAvatars": {
+    "node_test_1781114610668": 5,
+    "user_hh9x8caza": 4
   }
 }

@@ -96,9 +96,38 @@
 
       <p class="hint-text">点击木鱼，积攒功德</p>
       
-      <div class="username-input">
-        <input type="text" id="usernameInput" placeholder="输入你的法号（可选）" maxlength="12">
-        <button id="saveNameBtn">确认</button>
+      <div class="user-profile-card" id="userProfileCard">
+        <div class="user-card-main" id="userCardMain">
+          <div class="user-avatar-wrapper" id="userAvatarWrapper">
+            <div class="user-avatar" id="userAvatar">🧘</div>
+            <div class="avatar-glow"></div>
+          </div>
+          <div class="user-info-mini">
+            <div class="user-name-display" id="userNameDisplay">匿名修士</div>
+            <div class="user-title-display" id="userTitleDisplay">点击查看详情</div>
+          </div>
+          <div class="user-card-arrow" id="userCardArrow">▼</div>
+        </div>
+        <div class="user-card-expanded" id="userCardExpanded">
+          <div class="user-edit-row">
+            <input type="text" id="usernameInput" placeholder="输入你的法号（可选）" maxlength="12">
+            <button id="saveNameBtn">确认</button>
+          </div>
+          <div class="user-card-stats">
+            <div class="mini-stat">
+              <span class="mini-stat-label">今日功德</span>
+              <span class="mini-stat-value" id="miniTodayValue">0</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">排名</span>
+              <span class="mini-stat-value" id="miniRankValue">-</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">连击</span>
+              <span class="mini-stat-value" id="miniComboValue">0</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -680,6 +709,111 @@
                 <span class="volume-icon-max">🔊</span>
               </div>
               <span class="volume-value" id="bgmVolumeValue">50%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-modal" id="profileModal">
+    <div class="profile-modal-content">
+      <div class="profile-modal-header">
+        <h2 class="profile-modal-title">
+          <span class="profile-title-icon">👤</span>
+          修士个人面板
+        </h2>
+        <button class="profile-close-btn" id="profileCloseBtn">&times;</button>
+      </div>
+      <div class="profile-modal-body">
+        <div class="profile-hero-section">
+          <div class="profile-large-avatar-wrapper">
+            <div class="profile-large-avatar" id="profileLargeAvatar">🧘</div>
+            <div class="profile-avatar-ring"></div>
+          </div>
+          <div class="profile-hero-info">
+            <div class="profile-name-row">
+              <span class="profile-name" id="profileName">匿名修士</span>
+              <button class="profile-edit-btn" id="profileEditBtn">✏️</button>
+            </div>
+            <div class="profile-name-edit-row" id="profileEditRow" style="display:none;">
+              <input type="text" id="profileNameInput" placeholder="输入法号" maxlength="12">
+              <button class="profile-save-btn" id="profileNameSaveBtn">保存</button>
+            </div>
+            <div class="profile-title-row">
+              <span class="profile-equipped-title" id="profileEquippedTitle">暂无称号</span>
+            </div>
+            <div class="profile-joined-info" id="profileDaysBadge">
+              <span class="profile-joined-icon">📅</span>
+              <span>修行天数：</span>
+              <span class="profile-joined-value" id="profileCheckinDays">0</span>
+              <span> 天</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-section">
+          <h3 class="profile-section-title">
+            <span class="profile-section-icon">🎭</span>
+            选择头像
+          </h3>
+          <div class="avatar-selector-grid" id="avatarSelectorGrid">
+            <div class="avatar-option active" data-avatar="0">
+              <div class="avatar-option-inner">🧘</div>
+            </div>
+            <div class="avatar-option" data-avatar="1">
+              <div class="avatar-option-inner">🧙</div>
+            </div>
+            <div class="avatar-option" data-avatar="2">
+              <div class="avatar-option-inner">🧝</div>
+            </div>
+            <div class="avatar-option" data-avatar="3">
+              <div class="avatar-option-inner">👼</div>
+            </div>
+            <div class="avatar-option" data-avatar="4">
+              <div class="avatar-option-inner">🦊</div>
+            </div>
+            <div class="avatar-option" data-avatar="5">
+              <div class="avatar-option-inner">🐉</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-section">
+          <h3 class="profile-section-title">
+            <span class="profile-section-icon">📊</span>
+            修行数据
+          </h3>
+          <div class="profile-stats-grid">
+            <div class="profile-stat-card rank">
+              <div class="profile-stat-icon">🏆</div>
+              <div class="profile-stat-value" id="profileCurrentRank">-</div>
+              <div class="profile-stat-label">当前排名</div>
+            </div>
+            <div class="profile-stat-card today">
+              <div class="profile-stat-icon">⭐</div>
+              <div class="profile-stat-value" id="profileTodayMerits">0</div>
+              <div class="profile-stat-label">今日功德</div>
+            </div>
+            <div class="profile-stat-card total">
+              <div class="profile-stat-icon">💎</div>
+              <div class="profile-stat-value" id="profileTotalMerits">0</div>
+              <div class="profile-stat-label">总功德</div>
+            </div>
+            <div class="profile-stat-card combo">
+              <div class="profile-stat-icon">⚡</div>
+              <div class="profile-stat-value" id="profileMaxCombo">0</div>
+              <div class="profile-stat-label">连击最高纪录</div>
+            </div>
+            <div class="profile-stat-card days">
+              <div class="profile-stat-icon">🗓️</div>
+              <div class="profile-stat-value" id="profileDays">0</div>
+              <div class="profile-stat-label">修行天数</div>
+            </div>
+            <div class="profile-stat-card streak">
+              <div class="profile-stat-icon">🔥</div>
+              <div class="profile-stat-value" id="profileStreak">0</div>
+              <div class="profile-stat-label">连续签到</div>
             </div>
           </div>
         </div>
